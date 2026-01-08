@@ -1,0 +1,118 @@
+--- JSON ARTIFACT CONTENT ---
+{
+  "query_id": "155cbfba-388c-4360-b80b-94624384c6c7",
+  "mission_id": "e2e_test_rag",
+  "image_id": "img_e2e",
+  "craft_identity": {
+    "predicted_class": "Madhubani",
+    "confidence_score": 0.0
+  },
+  "retrievals": [
+    {
+      "source_id": "MAD-004",
+      "text_snippet": "Madhubani: Traditionally created by women artists in Mithila region",
+      "similarity": 0.32150769233703613,
+      "url": "https://handicrafts.gov.in/",
+      "source_tier": 1,
+      "craft_class": "Madhubani",
+      "metadata": {
+        "source": "production_kg",
+        "sources_json": "[{\"tier\": 1, \"institution\": \"Development Commissioner (Handicrafts), Ministry of Textiles\", \"url\": \"https://handicrafts.gov.in/\", \"confidence\": 0.85}, {\"tier\": 2, \"institution\": \"National Crafts Museum, Delhi\", \"url\": \"https://nationalcraftsmuseum.nic.in/\", \"confidence\": 0.8}]",
+        "chunk_id": "MAD-004",
+        "aggregate_confidence": 0.82,
+        "allowed_for_generation": true,
+        "style_name": "Madhubani",
+        "cross_validated": true,
+        "claim_type": "cultural"
+      }
+    }
+  ],
+  "k": 5,
+  "retrieval_quality": {
+    "no_matches": false,
+    "avg_similarity": 0.32150769233703613,
+    "blocked_content_detected": false,
+    "blocked_reason": null,
+    "blocked_claim_id": null,
+    "sources_used_count": 2
+  },
+  "downstream_instructions": {
+    "confidence_level": "MEDIUM",
+    "hedging_required": true,
+    "allowed_claim_types": [
+      "origin",
+      "technique",
+      "material",
+      "visual",
+      "cultural",
+      "general_description"
+    ],
+    "disallowed_claim_types": [
+      "speculation",
+      "market_value",
+      "health_benefits"
+    ],
+    "citation_required": true
+  },
+  "suggested_expansion_keywords": [],
+  "source_attribution": [
+    {
+      "tier": 1,
+      "institution": "Development Commissioner (Handicrafts), Ministry of Textiles",
+      "url": "https://handicrafts.gov.in/",
+      "confidence": 0.85
+    },
+    {
+      "tier": 2,
+      "institution": "National Crafts Museum, Delhi",
+      "url": "https://nationalcraftsmuseum.nic.in/",
+      "confidence": 0.8
+    }
+  ],
+  "primary_claims": [
+    {
+      "text": "Madhubani: Traditionally created by women artists in Mithila region",
+      "id": "MAD-004",
+      "confidence": 0.82,
+      "type": "cultural"
+    }
+  ]
+}
+-----------------------------
+Manual Validation: FAIL - 2 validation errors for RAGRetrieval
+created_at
+  Field required [type=missing, input_value={'query_id': '155cbfba-38...2, 'type': 'cultural'}]}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/missing
+agent_version
+  Field required [type=missing, input_value={'query_id': '155cbfba-38...2, 'type': 'cultural'}]}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/missing
+Executing Agent...
+FAIL: 2 validation errors for RAGRetrieval
+created_at
+  Field required [type=missing, input_value={'query_id': '155cbfba-38...2, 'type': 'cultural'}]}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/missing
+agent_version
+  Field required [type=missing, input_value={'query_id': '155cbfba-38...2, 'type': 'cultural'}]}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/missing
+Traceback (most recent call last):
+  File "D:\Projects\CraftConnect\scripts\debug_phase4.py", line 64, in debug_phase4
+    result = story_agent.execute(inputs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projects\CraftConnect\app\agents\story_generation_agent.py", line 117, in execute
+    rag_retrieval = self._parse_rag_retrieval(rag_retrieval_dict)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projects\CraftConnect\app\agents\story_generation_agent.py", line 184, in _parse_rag_retrieval
+    raise e
+  File "D:\Projects\CraftConnect\app\agents\story_generation_agent.py", line 174, in _parse_rag_retrieval
+    return RAGRetrieval(**rag_dict)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Projects\CraftConnect\.venv\Lib\site-packages\pydantic\main.py", line 250, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.ValidationError: 2 validation errors for RAGRetrieval
+created_at
+  Field required [type=missing, input_value={'query_id': '155cbfba-38...2, 'type': 'cultural'}]}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/missing
+agent_version
+  Field required [type=missing, input_value={'query_id': '155cbfba-38...2, 'type': 'cultural'}]}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/missing

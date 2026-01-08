@@ -1,0 +1,50 @@
+{
+  "query_id": "test_query",
+  "image_id": "2b5419bf-803f-4bf6-aa2e-43372f6fe472",
+  "craft_identity": {
+    "predicted_class": "GOND",
+    "confidence": 0.8934041261672974,
+    "decision_type": "AUTO_ACCEPT"
+  },
+  "retrievals": [
+    {
+      "source_id": "MOCK_001",
+      "text_snippet": "GOND is a traditional art form characterized by geometric patterns and nature themes.",
+      "similarity": 0.85,
+      "source_tier": 3,
+      "url": "http://example.com"
+    },
+    {
+      "source_id": "MOCK_002",
+      "text_snippet": "Traditionally created by women using natural pigments on walls and floors.",
+      "similarity": 0.82,
+      "source_tier": 3,
+      "url": null
+    }
+  ],
+  "retrieval_quality": {
+    "no_matches": false,
+    "avg_similarity": 0.835,
+    "source_tier_distribution": {
+      "tier_3": 2
+    },
+    "coverage": [
+      "craft_identity"
+    ]
+  },
+  "downstream_instructions": {
+    "confidence_level": "HIGH",
+    "hedging_required": false,
+    "allowed_claim_types": [
+      "craft_name",
+      "materials",
+      "techniques"
+    ],
+    "disallowed_claim_types": [
+      "specific_dates",
+      "prices"
+    ],
+    "citation_required": true
+  },
+  "suggested_expansion_keywords": []
+}

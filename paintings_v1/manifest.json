@@ -1,0 +1,34 @@
+{
+    "dataset_name": "paintings_v1",
+    "version": "1.0.0",
+    "status": "FROZEN",
+    "creation_date": "2025-12-21",
+    "total_images_active": 810,
+    "classes": [
+        "GOND",
+        "KALIGHAT",
+        "KANGRA",
+        "KERALA_MURAL",
+        "MADHUBANI",
+        "PICHWAI",
+        "WARLI"
+    ],
+    "quarantined_classes": [
+        "MANDANA"
+    ],
+    "excluded_reasons": {
+        "MANDANA": "Failed Label Sanity (Visual Noise), High Background Bias"
+    },
+    "known_biases": [
+        "Gond: 50% studio / 50% real-world inconsistency",
+        "Madhubani: High studio bias (white background)",
+        "Warli: High confusion risk with Mandana (mitigated by quarantine)"
+    ],
+    "cleaning_log": {
+        "resolution_threshold": "224px",
+        "duplicates_removed": true,
+        "cross_class_duplicates_removed": true
+    },
+    "intended_use": "Fine-tuning ViT-B/16 for Indian Art Classification",
+    "license": "Proprietary / Internal"
+}

@@ -1,0 +1,35 @@
+# CraftConnect Agent System - Free Dependencies
+# All dependencies are free and can run locally without API costs
+
+# Core dependencies (already in project)
+pydantic>=2.0.0
+pillow>=10.0.0
+python-dotenv>=1.0.0
+
+# Agent system dependencies
+rapidfuzz>=3.0.0  # Fuzzy matching for RAG fallback
+
+# Vector database (free, local)
+chromadb>=0.4.0  # Free local vector DB for semantic search
+# Note: ChromaDB is optional - system falls back to fuzzy matching if not installed
+
+# TTS (free, local)
+pyttsx3>=2.90  # Offline TTS (Windows: SAPI5, Linux: espeak, Mac: NSSpeechSynthesizer)
+gTTS>=2.3.0  # Google TTS (free, requires internet)
+# Note: pyttsx3 is preferred for offline use
+
+# Image processing (for IngestAgent)
+scipy>=1.10.0  # For blur detection
+
+# Optional: Better TTS voices
+# pywin32>=305  # For better Windows SAPI5 voices (Windows only)
+
+# Development/Testing
+pytest>=7.0.0
+pytest-asyncio>=0.21.0
+
+# Note: This setup is designed to be FREE
+# - No OpenAI API costs
+# - No cloud vector DB costs (uses local ChromaDB)
+# - No paid TTS services (uses free pyttsx3/gTTS)
+# - Gemini API has generous free tier (15 RPM, 1M tokens/day)

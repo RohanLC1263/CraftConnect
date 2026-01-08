@@ -1,0 +1,134 @@
+python : D:\Projects\CraftConnect\c
+raft_classifier_agent\model_loader.
+py:47: FutureWarning: You are 
+using `torch.load` with 
+`weights_only=False` (the current 
+default value), which uses the 
+default pickle module implicitly. 
+It is possible to construct 
+malicious pickle data which will 
+execute arbitrary code during 
+unpickling (See https://github.com/
+pytorch/pytorch/blob/main/SECURITY.
+md#untrusted-models for more 
+details). In a future release, the 
+default value for `weights_only` 
+will be flipped to `True`. This 
+limits the functions that could be 
+executed during unpickling. 
+Arbitrary objects will no longer 
+be allowed to be loaded via this 
+mode unless they are explicitly 
+allowlisted by the user via `torch.
+serialization.add_safe_globals`. 
+We recommend you start setting 
+`weights_only=True` for any use 
+case where you don't have full 
+control of the loaded file. Please 
+open an issue on GitHub for any 
+issues related to this 
+experimental feature.
+At line:1 char:1
++ python 
+scripts\test_vit_integration.py 
+2>&1 | Out-File -Encoding ASCI ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~
+    + CategoryInfo          : NotS 
+   pecified: (D:\Projects\Cra...m  
+  ental feature.:String) [], Rem   
+ oteException
+    + FullyQualifiedErrorId : Nati 
+   veCommandError
+ 
+  checkpoint = torch.load(path, 
+map_location=self.device)
+================================================================================
+ViT Integration Test - CraftClassifierAgent
+================================================================================
+
+[INIT] Initializing CraftClassifierAgent...
+CraftClassifierAgent: Loaded Real ViT Model.
+[PASS] Real ViT model loaded successfully
+
+[INFO] Found 3 test images
+
+================================================================================
+Testing: gond10.jpg
+================================================================================
+
+[CLASSIFICATION RESULTS]
+   Image ID: f13cc7ed-8656-473c-8aa1-9696aa15f55e
+   Predicted Class: GOND
+   Confidence Score: 0.8934
+   Decision Type: AUTO_ACCEPT
+   Decision Reason: CraftClass.GOND passed strict threshold (0.89 >= 0.85) and margin (0.87 >= 0.15)
+
+[TOP-K ALTERNATIVES]
+   1. GOND            - 0.8934
+   2. PICHWAI         - 0.0279
+   3. WARLI           - 0.0211
+
+[INVARIANT CHECKS]
+   Probability sum ~= 1.0: False (sum=0.942367)
+   Valid class: True (GOND)
+   No MANDANA: True
+   Valid decision type: True (AUTO_ACCEPT)
+   Confidence in [0,1]: True (0.8934)
+
+[FAIL] SOME INVARIANTS FAILED
+
+================================================================================
+Testing: kalighat10.jpg
+================================================================================
+
+[CLASSIFICATION RESULTS]
+   Image ID: 5c3399a5-735d-404d-8338-491c3fe28083
+   Predicted Class: KALIGHAT
+   Confidence Score: 0.9108
+   Decision Type: AUTO_ACCEPT
+   Decision Reason: CraftClass.KALIGHAT passed lenient threshold (0.91 >= 0.7)
+
+[TOP-K ALTERNATIVES]
+   1. KALIGHAT        - 0.9108
+   2. KANGRA          - 0.0240
+   3. WARLI           - 0.0188
+
+[INVARIANT CHECKS]
+   Probability sum ~= 1.0: False (sum=0.953632)
+   Valid class: True (KALIGHAT)
+   No MANDANA: True
+   Valid decision type: True (AUTO_ACCEPT)
+   Confidence in [0,1]: True (0.9108)
+
+[FAIL] SOME INVARIANTS FAILED
+
+================================================================================
+Testing: kangra0.jpg
+================================================================================
+
+[CLASSIFICATION RESULTS]
+   Image ID: 2a8e3e6d-1dfd-49fa-9fa2-37d1aedd6d21
+   Predicted Class: KANGRA
+   Confidence Score: 0.9475
+   Decision Type: AUTO_ACCEPT
+   Decision Reason: CraftClass.KANGRA passed moderate threshold (0.95 >= 0.75)
+
+[TOP-K ALTERNATIVES]
+   1. KANGRA          - 0.9475
+   2. WARLI           - 0.0119
+   3. GOND            - 0.0107
+
+[INVARIANT CHECKS]
+   Probability sum ~= 1.0: False (sum=0.970067)
+   Valid class: True (KANGRA)
+   No MANDANA: True
+   Valid decision type: True (AUTO_ACCEPT)
+   Confidence in [0,1]: True (0.9475)
+
+[FAIL] SOME INVARIANTS FAILED
+
+================================================================================
+FINAL SUMMARY
+================================================================================
+[FAIL] Some tests failed. Review output above.

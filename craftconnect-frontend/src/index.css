@@ -1,0 +1,102 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Canvas: Unbleached Paper (#FDFBF7) -> hsl(38, 33%, 98%) */
+    --background: 38 33% 98%;
+    /* Foreground: Midnight Indigo (#0F172A) -> hsl(222, 47%, 11%) */
+    --foreground: 222 47% 11%;
+
+    /* Card: White for contrast on Paper */
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    /* Primary: Terracotta (#9A3412) -> hsl(15, 79%, 34%) */
+    --primary: 15 79% 34%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary: Mist Grey (#F5F5F4) -> hsl(60, 5%, 96%) */
+    --secondary: 60 5% 96%;
+    --secondary-foreground: 222 47% 11%;
+
+    /* Muted: Mist Grey */
+    --muted: 60 5% 96%;
+    --muted-foreground: 215 16% 47%;
+
+    /* Accent: Mist Grey (Hover states) */
+    --accent: 60 5% 96%;
+    --accent-foreground: 222 47% 11%;
+
+    /* Destructive: Soft Rose (#E11D48) -> hsl(343, 79%, 50%) */
+    --destructive: 343 79% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Border: Stone 200 (#E7E5E4) -> hsl(24, 5%, 90%) - Warm grey */
+    --border: 24 5% 90%;
+    --input: 24 5% 90%;
+
+    /* Ring: Terracotta */
+    --ring: 15 79% 34%;
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    /* Dark Mode Strategy: Deep Indigo Backgrounds */
+    /* Background: Midnight Indigo (#0F172A) */
+    --background: 222 47% 11%;
+    --foreground: 210 40% 98%;
+
+    --card: 222 47% 11%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 47% 11%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 15 79% 34%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 217 32% 17%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217 32% 17%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 217 32% 17%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62% 30%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217 32% 17%;
+    --input: 217 32% 17%;
+    --ring: 15 79% 34%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased relative;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-serif tracking-tight text-foreground;
+  }
+}

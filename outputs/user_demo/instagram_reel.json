@@ -1,0 +1,28 @@
+{
+    "title": "Madhubani - The Art of Mithila",
+    "audio_script": "This is Madhubani painting, an ancient art form from Bihar, India. Originally painted on mud walls, it is now preserved on handmade paper. Notice the intricate double lines and natural colors made from turmeric and indigo. Every purchase supports cultural preservation.",
+    "frames": [
+        {
+            "time": "0:00-0:05",
+            "visual": "Wide shot of the painting showing full pattern.",
+            "caption": "Madhubani Art (Bihar, India)"
+        },
+        {
+            "time": "0:05-0:10",
+            "visual": "Zoom in on the intricate geometric borders.",
+            "caption": "Hand-painted using natural dyes"
+        },
+        {
+            "time": "0:10-0:15",
+            "visual": "Macro shot of the brush strokes.",
+            "caption": "Preserving 2500 years of history"
+        }
+    ],
+    "hashtags": [
+        "#Madhubani",
+        "#IndianArt",
+        "#Handmade",
+        "#CulturalHeritage",
+        "#MithilaArt"
+    ]
+}

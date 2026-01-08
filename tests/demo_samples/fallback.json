@@ -1,0 +1,13 @@
+{
+    "craft_type": "Handloom Weaving",
+    "craft_id": "HL_001",
+    "materials": ["Cotton", "Natural Dye"],
+    "techniques": ["Ikat", "Resist Dyeing"],
+    "region": "Odisha, India",
+    "quality_level": "intermediate",
+    "unique_features": ["Geometric patterns", "Blurry edges characteristic of Ikat"],
+    "market_appeal": "High for authentic handloom lovers",
+    "cultural_significance": "Traditional weaving technique passed down generations",
+    "fusion_potential": "Apparel, Home Decor",
+    "authenticity_confidence": 95
+}

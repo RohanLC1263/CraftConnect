@@ -1,0 +1,40 @@
+import { Outlet, useLocation } from "react-router-dom"
+import { useTranslation } from "react-i18next"
+import { AppHeader } from "@/components/app-header"
+import { Footer } from "@/components/footer"
+import { NavigationSpine } from "@/components/navigation-spine"
+
+export default function Layout() {
+    const location = useLocation()
+    const { i18n } = useTranslation()
+
+    const handleLanguageChange = (lang: "en" | "hi" | "kn") => {
+        i18n.changeLanguage(lang)
+    }
+
+    // Hide standard AppHeader on desktop if we prefer the new Spine, 
+    // BUT the spine is only navigation. AppHeader likely has auth/language.
+    // The design spec says "Navigation Spine... NOT App navigation".
+    // We will keep AppHeader for now but maybe make it less intrusive or let it coexist.
+    // Actually, on desktop the Spine is "Fixed position... Thin vertical column on the left".
+    // The main content needs left padding to accommodate the spine (64px).
+
+    return (
+        <div className="min-h-screen bg-cream flex flex-col font-sans">
+            {/* Museum-Grade Navigation Spine */}
+            <NavigationSpine />
+
+            {/* Existing Header (Keep for Auth/Lang, but maybe adapt styling later) */}
+            <div className="md:pl-16 flex flex-col min-h-screen transition-all duration-ritual">
+                <AppHeader
+                    currentRoute={location.pathname}
+                    onLanguageChange={handleLanguageChange}
+                />
+                <main className="flex-1">
+                    <Outlet />
+                </main>
+                <Footer />
+            </div>
+        </div>
+    )
+}
