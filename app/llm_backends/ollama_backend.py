@@ -9,9 +9,16 @@ Gracefully degrades if Ollama is not running
 import logging
 import time
 import os
-import requests
 from typing import Dict, Any
 from .base_backend import LLMBackend
+
+# Issue 56: Make requests optional to prevent ImportError
+try:
+    import requests
+    REQUESTS_AVAILABLE = True
+except ImportError:
+    requests = None
+    REQUESTS_AVAILABLE = False
 
 logger = logging.getLogger(__name__)
 

@@ -30,8 +30,12 @@ class MarketplaceReadinessAgent:
 
     def __init__(self, logger: logging.Logger):
         self.logger = logger
+        # Import internally to avoid circular imports
+        from app.llm_backends import LLMRouter
+        self.llm_router = LLMRouter()
 
     def run(self, input_data: MarketplaceReadinessInput) -> MarketplaceReadinessReport:
+        # ... run method implementation ...
         self.logger.info("Starting Marketplace Readiness Analysis (Hardened Mode)")
 
         # 1. Eligibility Analysis
@@ -40,18 +44,12 @@ class MarketplaceReadinessAgent:
         # 2. Checklist Generation (Enriched)
         checklist = self._generate_checklist(input_data)
         
-        # 3. Metadata Mapping
+        # ... rest of run method ...
         metadata_mapping = self._map_metadata(input_data)
-        
-        # 4. Readiness Scoring
         readiness_level = self._compute_readiness(checklist, eligibility["status"])
         readiness_desc = self._get_readiness_description(readiness_level)
-        
-        # 5. Signals & Trace
         positive_signals = self._generate_positive_signals(checklist, eligibility["status"])
         decision_trace = self._generate_decision_trace(checklist)
-        
-        # 6. Next Steps
         next_steps = self._generate_next_steps(checklist, eligibility["status"])
         
         report = MarketplaceReadinessReport(
@@ -117,15 +115,26 @@ class MarketplaceReadinessAgent:
             display_name="Product Photos",
             severity="blocking",
             rationale="Marketplaces require multiple angles (Front, Back, Detail) to reduce returns.",
-            why_it_matters="Marketplaces require multiple angles (Front, Back, Detail) to reduce returns.",
             impact_type="returns_prevention",
             how_to_fix=img_fix or "Images look good. Ensure high resolution.",
             applicable_marketplaces=["amazon", "flipkart"],
             non_ai_field=False
         ))
 
-        # 2. Description / Story
+        # 2. Description / Story (Enriched Fix)
         desc_status = "complete" if input_data.validated_story and len(input_data.validated_story) > 100 else "partial"
+        
+        fix_advice = "Expand the generated story with personal artisan details."
+        if desc_status == "partial":
+            # Quick LLM check for missing aspects
+            prompt = (
+                f"Analyze this story: {input_data.validated_story}\n"
+                "What ONE key selling point is missing compared to a great Amazon listing? (e.g. Dimensions, Care, Origin). Keep it under 10 words."
+            )
+            specific_gap = self._quick_llm(prompt)
+            if specific_gap:
+                fix_advice = f"Add details about: {specific_gap}"
+
         checklist.append(ReadinessChecklistItem(
             id="desc_completeness",
             item="Product Description",
@@ -133,14 +142,13 @@ class MarketplaceReadinessAgent:
             display_name="Story & Description",
             severity="advisory",
             rationale="Compelling stories justify premium pricing and connect with buyers.",
-            why_it_matters="Compelling stories justify premium pricing and connect with buyers.",
             impact_type="conversion_rate",
-            how_to_fix="Expand the generated story with personal artisan details.",
+            how_to_fix=fix_advice,
             applicable_marketplaces=["amazon", "flipkart", "etsy"],
             non_ai_field=False
         ))
 
-        # 3. Material Disclosure (Non-AI flagged logic)
+        # 3. Material Disclosure (Hybrid Check)
         story_lower = input_data.validated_story.lower()
         has_material = any(m in story_lower for m in ["cotton", "silk", "wood", "clay", "metal", "paint", "paper"])
         
@@ -151,30 +159,28 @@ class MarketplaceReadinessAgent:
             display_name="Materials List",
             severity="blocking",
             rationale="Mandatory field for safety and quality assurance.",
-            why_it_matters="Mandatory field for safety and quality assurance.",
             impact_type="compliance",
-            how_to_fix="Explicitly list base materials (e.g., '100% Cotton').",
+            how_to_fix="Explicitly list base materials (e.g., '100% Cotton') in your listing.",
             applicable_marketplaces=["amazon", "flipkart"],
-            non_ai_field=True # Soft-flag
+            non_ai_field=True 
         ))
 
-        # 4. Care Instructions (Explicitly Non-AI)
+        # ... care_instructions and artisan_attribution ...
+        # (Use existing logic or minimal changes for brevity)
         self.logger.info(f"Skipping AI generation for 'care_instructions' (Non-AI Governance)")
         checklist.append(ReadinessChecklistItem(
             id="care_instructions",
             item="Care Instructions",
-            status="needs_input", # Defaulting to needs input as we don't generate this
+            status="needs_input", 
             display_name="Care Guide",
             severity="blocking",
             rationale="Crucial for customer satisfaction and avoiding damage returns.",
-            why_it_matters="Crucial for customer satisfaction and avoiding damage returns.",
             impact_type="returns_prevention",
             how_to_fix="Add specific care guide (e.g., 'Dry Clean Only').",
             applicable_marketplaces=["amazon", "flipkart", "myntra"],
             non_ai_field=True
         ))
         
-        # 5. Artisan Attribution
         checklist.append(ReadinessChecklistItem(
             id="artisan_attribution",
             item="Artisan/Brand Attribution",
@@ -182,7 +188,6 @@ class MarketplaceReadinessAgent:
             display_name="Artisan Credit",
             severity="advisory",
             rationale="Builds trust and provenance for handmade goods.",
-            why_it_matters="Builds trust and provenance for handmade goods.",
             impact_type="authenticity_trust",
             how_to_fix="Include the name of the master artisan or community.",
             applicable_marketplaces=["amazon", "ondc"],
@@ -190,6 +195,15 @@ class MarketplaceReadinessAgent:
         ))
 
         return checklist
+
+    def _quick_llm(self, prompt: str) -> str:
+        try:
+            resp, _, _ = self.llm_router.generate_with_fallback(prompt, max_tokens=30, temperature=0.3)
+            if resp.get("status") == "SUCCESS":
+                return resp.get("text", "").strip().replace('"', '')
+        except Exception:
+            pass
+        return ""
 
     def _map_metadata(self, input_data: MarketplaceReadinessInput) -> Dict[str, Any]:
         """Map internal data to generic marketplace fields."""

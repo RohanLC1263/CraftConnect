@@ -7,6 +7,10 @@ class MissionStatus(str, Enum):
     SUCCESS = "SUCCESS" # Full pipeline completed
     PARTIAL = "PARTIAL" # Fallbacks used (RAG fail, Story template)
     FAILED = "FAILED"   # Unrecoverable error (Image invalid, Classifier crash)
+    IN_PROGRESS = "IN_PROGRESS" # Pipeline running
+    PENDING = "PENDING" # Created but not started
+    CURATED_CATALOG = "CURATED_CATALOG" # Final state
+    WORKING_DRAFT = "WORKING_DRAFT" # Draft state
 
 class ErrorCode(str, Enum):
     # Validation

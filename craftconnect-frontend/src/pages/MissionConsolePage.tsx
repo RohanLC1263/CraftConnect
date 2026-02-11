@@ -1,14 +1,17 @@
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
+import { supabase } from "@/lib/supabase"
 import { PageContainer } from "@/components/page-container"
 import { MissionProgressBar } from "@/components/mission-progress-bar"
 import { AgentDetailCard } from "@/components/agent-detail-card"
 import { Button } from "@/components/ui/button"
 
+import { apiFetch } from "@/lib/api"
+
 interface AgentRun {
     agent_name: string
     // Backend returns UPPERCASE, frontend used lowercase. Allowing both.
-    status: "pending" | "running" | "success" | "failed" | "SUCCESS" | "FAILED" | "PENDING" | "RUNNING"
+    status: "pending" | "running" | "success" | "failed" | "SUCCESS" | "FAILED" | "PENDING" | "RUNNING" | "PARTIAL" | "CURATED_CATALOG" | "WORKING_DRAFT"
     start_time?: string
     end_time?: string
     error_message?: string
@@ -16,16 +19,16 @@ interface AgentRun {
 
 interface MissionAuditTrail {
     // Backend returns READY_FOR_REVIEW, frontend used COMPLETED.
-    global_status: "IN_PROGRESS" | "COMPLETED" | "FAILED" | "READY_FOR_REVIEW"
+    global_status: "IN_PROGRESS" | "COMPLETED" | "FAILED" | "READY_FOR_REVIEW" | "SUCCESS" | "PARTIAL" | "CURATED_CATALOG" | "WORKING_DRAFT"
     agents: AgentRun[]
 }
 
 // Helper to normalize status for UI components
 function normalizeStatus(status: string): "pending" | "running" | "success" | "failed" {
     const s = status.toLowerCase()
-    if (s === "success" || s === "completed") return "success"
+    if (s === "success" || s === "completed" || s === "ready_for_review" || s === "curated_catalog" || s === "partial") return "success"
     if (s === "failed") return "failed"
-    if (s === "running" || s === "in_progress") return "running"
+    if (s === "running" || s === "in_progress" || s === "working_draft") return "running"
     return "pending"
 }
 
@@ -33,44 +36,70 @@ export default function MissionConsolePage() {
     const { id } = useParams()
     const navigate = useNavigate()
     const [auditTrail, setAuditTrail] = useState<MissionAuditTrail | null>(null)
-    const [polling, setPolling] = useState(true)
-    const pollIntervalRef = useRef<any>(null)
 
-    const fetchStatus = async () => {
+    const fetchStatus = async (signal?: AbortSignal) => {
         try {
-            const res = await fetch(`/api/mission/${id}/status`)
+            const res = await apiFetch(`/api/mission/${id}/status`, { signal })
             if (!res.ok) throw new Error("Mission not found")
             const data = await res.json()
             setAuditTrail(data)
-
-            // Normalize global status for check
-            const gStatus = data.global_status
-            if (gStatus === "COMPLETED" || gStatus === "READY_FOR_REVIEW" || gStatus === "FAILED") {
-                setPolling(false)
-            }
         } catch (err) {
+            // Ignore aborts
+            if (signal?.aborted) return
             console.error("Polling error:", err)
-            // Stop polling on 404 to avoid infinite loops on invalid IDs
-            if ((err as Error).message === "Mission not found") setPolling(false)
         }
     }
 
     useEffect(() => {
-        fetchStatus() // Initial fetch
+        if (!id) return
 
-        if (polling) {
-            pollIntervalRef.current = setInterval(fetchStatus, 2000)
-        }
+        // Initial Fetch
+        fetchStatus()
+
+        // Realtime Subscription
+        const channel = supabase
+            .channel(`mission-${id}`)
+            .on(
+                'postgres_changes',
+                {
+                    event: '*',
+                    schema: 'public',
+                    table: 'missions',
+                    filter: `id=eq.${id}`
+                },
+                (payload: any) => {
+                    const newRow = payload.new
+                    if (newRow) {
+                        const status = newRow.status.toUpperCase()
+                        const agents: AgentRun[] = []
+
+                        if (newRow.result_json?.audit_trail?.steps_completed) {
+                            newRow.result_json.audit_trail.steps_completed.forEach((step: string) => {
+                                agents.push({
+                                    agent_name: step,
+                                    status: 'SUCCESS'
+                                })
+                            })
+                        }
+
+                        setAuditTrail({
+                            global_status: status as any,
+                            agents
+                        })
+                    }
+                }
+            )
+            .subscribe()
 
         return () => {
-            if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
+            supabase.removeChannel(channel)
         }
-    }, [polling, id])
+    }, [id])
 
     // Determine current step index
     // If completed/ready_for_review, we show all as done (index 8/last)
-    const isTerminal = auditTrail?.global_status === "COMPLETED" || auditTrail?.global_status === "READY_FOR_REVIEW" || auditTrail?.global_status === "FAILED"
-    const isSuccess = auditTrail?.global_status === "COMPLETED" || auditTrail?.global_status === "READY_FOR_REVIEW"
+    const isTerminal = ["COMPLETED", "READY_FOR_REVIEW", "FAILED", "SUCCESS", "PARTIAL", "CURATED_CATALOG"].includes(auditTrail?.global_status || "")
+    const isSuccess = ["COMPLETED", "READY_FOR_REVIEW", "SUCCESS", "PARTIAL", "CURATED_CATALOG"].includes(auditTrail?.global_status || "")
 
     let currentStepIndex = 0
     if (auditTrail) {
@@ -164,7 +193,7 @@ export default function MissionConsolePage() {
                                     <div key={i} className="flex flex-col border-l-2 border-stone-100 pl-3 py-1">
                                         <div className="flex items-center gap-2">
                                             <span className={`w-1.5 h-1.5 rounded-full ${st === "success" ? "bg-stone-400" :
-                                                    st === "failed" ? "bg-red-400" : "bg-amber-400 animate-pulse"
+                                                st === "failed" ? "bg-red-400" : "bg-amber-400 animate-pulse"
                                                 }`} />
                                             <span className="font-semibold text-stone-700">{a.agent_name}</span>
                                         </div>

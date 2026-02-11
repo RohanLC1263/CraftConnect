@@ -6,33 +6,149 @@ import asyncio
 import time
 import logging
 from pathlib import Path
-from typing import List, Optional
-from fastapi import FastAPI, File, UploadFile, HTTPException, BackgroundTasks
+from typing import List, Optional, Any
+from dotenv import load_dotenv
+
+# Load environment variables FIRST, before any other imports
+load_dotenv()
+
+from fastapi import FastAPI, File, UploadFile, HTTPException, BackgroundTasks, Request, status, Depends
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from contextlib import asynccontextmanager
 
-from dotenv import load_dotenv
+# Define Logger
+logger = logging.getLogger(__name__)
 
 from app.api.gemini_observability import log_gemini_call
-
 from app.core.gemini_config import validate_gemini_config
 
-from app.agents.mission_orchestrator import MissionOrchestratorAgent
+# Agents are now lazy-loaded in lifespan to prevent import blocking
+# NO top-level agent imports allowed here
 from app.agents.schemas import get_current_timestamp
 from app.utils.system_checks import check_disk_space, validate_data_dir
 from app.api.health import router as health_router
+from app.config import global_state
+from app.core.auth import get_current_user, get_optional_user, AuthenticatedUser
+from app.routers import auth as auth_router
+from app.services import mission_service
+from app.core.supabase import supabase
+from pydantic import BaseModel
+from fastapi import Form
 
-app = FastAPI(title="CraftConnect API")
+# --- Helper ---
+def get_orchestrator():
+    if global_state.orchestrator is None:
+        raise HTTPException(status_code=503, detail="System not ready")
+    return global_state.orchestrator
+
+# --- Startup & Lifespan (P0-8 Fix) ---
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Validate DATA_DIR
+    is_valid, msg = validate_data_dir(DATA_DIR)
+    if not is_valid:
+        logging.error(f"DATA_DIR validation failed: {msg}")
+        raise RuntimeError(msg)
+    logging.info(msg)
+    
+    # Validate Gemini config
+    try:
+        validate_gemini_config()
+    except Exception as e:
+        logging.warning(f"Gemini config validation failed (diagnostics may not work): {e}")
+    
+    # Initialize orchestrator
+    try:
+        logging.info("Initializing Agent System...")
+        
+        # Lazy Import Agents HERE to prevent top-level blocking
+        from app.agents.mission_orchestrator import MissionOrchestratorAgent
+        from craft_classifier_agent.agent import CraftClassifierAgent
+        from app.agents.rag_retriever_agent import RAGRetrieverAgent
+        from app.agents.story_generation_agent import StoryGenerationAgent
+        from app.agents.packager_agent import PackagerAgent
+        from app.agents.auth_validator_agent import AuthValidatorAgent
+        from app.agents.image_quality_agent import ImageQualityAgent
+        from app.agents.artisan_trust_profile_agent import ArtisanTrustProfileAgent
+        from app.agents.listing_content_assistant import ListingContentAssistant
+        from app.agents.marketplace_readiness_agent import MarketplaceReadinessAgent
+        from app.agents.market_agent import MarketIntelligenceAgent
+
+        # 1. Instantiate Core Agents
+        classifier = CraftClassifierAgent()
+        rag = RAGRetrieverAgent()
+        story = StoryGenerationAgent()
+        
+        packager = PackagerAgent()
+        auth = AuthValidatorAgent()
+        
+        # 2. Instantiate Optional/New Agents
+        agent_logger = logging.getLogger("agent_init")
+        
+        img_qual = ImageQualityAgent(logger=agent_logger)
+        trust = ArtisanTrustProfileAgent(logger=agent_logger)
+        listing = ListingContentAssistant(logger=agent_logger)
+        readiness = MarketplaceReadinessAgent(logger=agent_logger)
+        market = MarketIntelligenceAgent()
+
+        # 3. Inject into Orchestrator
+        orchestrator_instance = MissionOrchestratorAgent(
+            classifier_agent=classifier,
+            rag_agent=rag,
+            story_agent=story,
+            packager_agent=packager,
+            auth_validator_agent=auth,
+            image_quality_agent=img_qual,
+            artisan_trust_agent=trust,
+            listing_assistant=listing,
+            marketplace_agent=readiness,
+            market_agent=market
+        )
+        
+        global_state.orchestrator = orchestrator_instance
+        logging.info("MissionOrchestratorAgent initialized successfully")
+    except Exception as e:
+        import traceback
+        logging.error(f"CRITICAL: Failed to initialize MissionOrchestratorAgent: {e}")
+        logging.error(traceback.format_exc())
+    
+    yield
+    
+    # Cleanup (if any)
+    logging.info("Shutting down Agent System...")
+
+app = FastAPI(title="CraftConnect API", lifespan=lifespan)
 
 # Include health check router
 app.include_router(health_router)
+
+# Include Auth Router (P0-2)
+app.include_router(auth_router.router)
+
+# Include Studio Read Router (Optimized)
+from app.routers import studio_read
+app.include_router(studio_read.router)
 
 # Include Studio Write Router (Phase 7)
 from app.routers import studio_write
 app.include_router(studio_write.router)
 
-load_dotenv()
+# Include Conversation Router (Phase 2)
+from app.routers import conversation
+app.include_router(conversation.router)
+
+# Include Explanation Router (Phase 3.3)
+from app.routers import explanation
+app.include_router(explanation.router)
+
+# Include Interview Router (Phase 3: Voice Interview)
+from app.routers import interview
+app.include_router(interview.router)
+
+
+
 
 _bg_logger = logging.getLogger("mission_bg")
 if not _bg_logger.handlers:
@@ -63,189 +179,73 @@ app.add_middleware(
 # Data directory - Configurable
 DATA_DIR = os.getenv("CRAFTCONNECT_DATA_DIR", "data")
 
-# Static Files for Artifacts
-# Mounts the data directory so frontend can fetch images/audio
-app.mount("/data", StaticFiles(directory=DATA_DIR), name="data")
-
-# --- Agents ---
-# Using MissionOrchestratorAgent (ViT + RAG + Local LLM)
-# Initialized in startup to handle failures gracefully
-orchestrator = None
-
-# --- Startup ---
-@app.on_event("startup")
-async def startup_event():
-    global orchestrator
-    
-    # Validate DATA_DIR
-    is_valid, msg = validate_data_dir(DATA_DIR)
-    if not is_valid:
-        logging.error(f"DATA_DIR validation failed: {msg}")
-        raise RuntimeError(msg)
-    logging.info(msg)
-    
-    # Validate Gemini config (optional for diagnostics endpoints)
-    try:
-        validate_gemini_config()
-    except Exception as e:
-        logging.warning(f"Gemini config validation failed (diagnostics may not work): {e}")
-    
-    # Initialize orchestrator with error handling
-    try:
-        orchestrator = MissionOrchestratorAgent()
-        logging.info("MissionOrchestratorAgent initialized successfully")
-    except Exception as e:
-        logging.error(f"CRITICAL: Failed to initialize MissionOrchestratorAgent: {e}")
-        logging.error("API will start but mission endpoints will fail. Check model/ChromaDB setup.")
-        # Don't crash the API - let it start for diagnostics
-
-
-# --- Helper ---
-def run_orchestrator_bg(mission_id: str, image_path: str, request_id: str):
-    """
-    Wrapper to run MissionOrchestratorAgent.run_mission() in background thread.
-    FastAPI BackgroundTasks runs sync functions in a threadpool, so this is non-blocking.
-    """
-    global orchestrator
-    
-    _bg_logger.info("MISSION_BG [%s] %s", request_id, {"mission_id": mission_id, "step": "start"})
-    err: Optional[str] = None
-    temp_file_to_delete = image_path  # Track for cleanup
-    
-    try:
-        # Check if orchestrator is initialized
-        if orchestrator is None:
-            err = "Orchestrator not initialized - check startup logs"
-            _bg_logger.error("MISSION_BG [%s] %s", request_id, {"mission_id": mission_id, "step": "orchestrator_not_initialized"})
-        else:
-            try:
-                # Call run_mission (returns MissionReport)
-                report = orchestrator.run_mission(
-                    mission_id=mission_id,
-                    image_path=image_path,
-                    user_hints=None
-                )
-                _bg_logger.info("MISSION_BG [%s] %s", request_id, {"mission_id": mission_id, "step": "orchestrator_returned", "status": report.status})
-                
-            except Exception as e:
-                print(f"Background Orchestrator failed: {e}")
-                err = f"{type(e).__name__}: {e}"
-                _bg_logger.info("MISSION_BG [%s] %s", request_id, {"mission_id": mission_id, "step": "exception", "error": err})
-    finally:
-        # Cleanup temp file
-        try:
-            if os.path.exists(temp_file_to_delete):
-                os.remove(temp_file_to_delete)
-                _bg_logger.info("MISSION_BG [%s] %s", request_id, {"mission_id": mission_id, "step": "temp_file_deleted"})
-        except Exception as e:
-            _bg_logger.warning("MISSION_BG [%s] %s", request_id, {"mission_id": mission_id, "step": "temp_file_delete_failed", "error": str(e)})
-        
-        # MissionOrchestratorAgent saves its own report, but check for fallback
-        audit_path = os.path.join(DATA_DIR, "missions", mission_id, "mission_report.json")
-        if not os.path.exists(audit_path):
-            _bg_logger.info("MISSION_BG %s", {"mission_id": mission_id, "step": "report_missing_fallback_write_start"})
-            # Create minimal fallback report
-            fallback_report = {
-                "mission_id": mission_id,
-                "image_id": "",
-                "status": "FAILED",
-                "created_at": get_current_timestamp(),
-                "predicted_class": "UNKNOWN",
-                "confidence_score": 0.0,
-                "decision_type": "REJECT_UNCERTAIN",
-                "error_code": "INTERNAL_ERROR",
-                "error_message": err or "Unknown error",
-                "audit_trail": {
-                    "execution_start_time": get_current_timestamp(),
-                    "execution_end_time": get_current_timestamp(),
-                    "steps_completed": [],
-                    "errors_encountered": [err] if err else [],
-                    "agent_versions": {}
-                }
-            }
-            try:
-                os.makedirs(os.path.join(DATA_DIR, "missions", mission_id), exist_ok=True)
-                with open(audit_path, "w") as f:
-                    json.dump(fallback_report, f, indent=2)
-                _bg_logger.info("MISSION_BG %s", {"mission_id": mission_id, "step": "report_missing_fallback_write_end"})
-            except Exception:
-                _bg_logger.info("MISSION_BG %s", {"mission_id": mission_id, "step": "report_missing_fallback_write_failed"})
-        _bg_logger.info("MISSION_BG %s", {"mission_id": mission_id, "step": "end"})
-
-
-
 # --- Endpoints ---
 
-@app.post("/api/mission")
-async def start_mission(background_tasks: BackgroundTasks, file: UploadFile = File(...)):
-    """Start a new mission. Max file size: 10MB"""
-    request_id = str(uuid.uuid4())  # Generate request ID for tracing
+# --- P4: Secured Endpoints ---
+
+class MissionResponse(BaseModel):
+    mission_id: str
+    status: str
+    message: str
+
+@app.post("/api/mission", response_model=MissionResponse, status_code=status.HTTP_202_ACCEPTED)
+async def start_mission(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    user_hints: str = Form(None),
+    user: AuthenticatedUser = Depends(get_current_user), 
+    orchestrator_agent: Any = Depends(get_orchestrator) # Type: Any to avoid import
+):
+    """
+    Start a new analysis mission.
+    - Validates file
+    - Creates DB Record (Pending)
+    - Offloads processing to Background Task
+    """
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Filename missing")
     
+    # Create DB Record (Sync)
     try:
-        # Check disk space
-        has_space, space_msg = check_disk_space(DATA_DIR, min_mb=100)
-        if not has_space:
-            raise HTTPException(status_code=507, detail=space_msg)
-        
-        # Check if orchestrator is ready
-        if orchestrator is None:
-            raise HTTPException(
-                status_code=503,
-                detail="System is starting up. Please try again in 30 seconds."
-            )
-        
-        mission_id = f"mission_{uuid.uuid4().hex[:8]}"
-        mission_dir = os.path.join(DATA_DIR, "missions", mission_id)
-        os.makedirs(mission_dir, exist_ok=True)
-        
-        # Save temp file
-        ext = Path(file.filename).suffix.lower() if file.filename else ""
-        if ext == ".jpeg":
-            ext = ".jpg"
-        
-        if ext not in {".jpg", ".png", ".webp"}:
-            content_type = (file.content_type or "").lower()
-            content_type_to_ext = {
-                "image/jpeg": ".jpg",
-                "image/jpg": ".jpg",
-                "image/png": ".png",
-                "image/webp": ".webp",
-            }
-            ext = content_type_to_ext.get(content_type, "")
-
-        if not ext:
-            raise HTTPException(
-                status_code=400,
-                detail="Unsupported upload type. Please upload a JPG, PNG, or WEBP image.",
-            )
-
-        temp_path = os.path.join(DATA_DIR, "uploads", f"{mission_id}{ext}")
-        os.makedirs(os.path.dirname(temp_path), exist_ok=True)
-        
-        # Manual file size check (FastAPI doesn't enforce max_length)
-        file_size = 0
-        max_size = 10 * 1024 * 1024  # 10MB
-        
-        with open(temp_path, "wb") as buffer:
-            for chunk in iter(lambda: file.file.read(8192), b""):
-                file_size += len(chunk)
-                if file_size > max_size:
-                    # Cleanup partial file
-                    buffer.close()
-                    os.remove(temp_path)
-                    raise HTTPException(
-                        status_code=413,
-                        detail=f"File too large. Maximum size: 10MB, uploaded: {file_size / 1024 / 1024:.1f}MB"
-                    )
-                buffer.write(chunk)
-            
-        # Queue background task with request ID
-        background_tasks.add_task(run_orchestrator_bg, mission_id, temp_path, request_id)
-        
-        return {"mission_id": mission_id, "request_id": request_id}
+        mission_id = await mission_service.create_mission_record(user.user_id, f"Analysis of {file.filename}")
     except Exception as e:
-        print(f"Error: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception(f"CRITICAL: Failed to create mission record")
+        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+
+    # Save Upload to Temp (Sync read for safety)
+    try:
+        temp_dir = Path("data/temp") / mission_id
+        temp_dir.mkdir(parents=True, exist_ok=True)
+        local_path = temp_dir / file.filename
+        
+        with open(local_path, "wb") as f:
+            shutil.copyfileobj(file.file, f)
+    except Exception as e:
+        logger.exception(f"CRITICAL: Failed to save temp file")
+        raise HTTPException(status_code=500, detail=f"File save error: {e}")
+
+    # Upload Input to Storage & Update DB (Sync)
+    try:
+        await mission_service.upload_mission_input(mission_id, user.user_id, local_path)
+    except Exception as e:
+        logger.exception(f"CRITICAL: Failed to upload initial image")
+        # Note: We could cleanup here, but failure here means 500 anyway.
+        raise HTTPException(status_code=500, detail=f"Failed to upload image: {e}")
+
+    # Enqueue Background Task (Processing Only)
+    background_tasks.add_task(
+        mission_service.execute_mission,
+        mission_id=mission_id,
+        user_id=user.user_id,
+        local_image_path=local_path,
+        orchestrator=orchestrator_agent
+    )
+
+    return {
+        "mission_id": mission_id,
+        "status": "pending",
+        "message": "Mission started successfully"
+    }
 
 
 @app.get("/api/diagnostics/gemini/text")
@@ -349,215 +349,9 @@ async def diagnostics_gemini_vision(file: UploadFile = File(...)):
         )
         raise HTTPException(status_code=500, detail=f"Gemini vision call failed: {type(e).__name__}: {e}")
 
-@app.get("/api/mission/{mission_id}/status")
-async def get_mission_status(mission_id: str):
-    # MissionOrchestratorAgent saves mission_report.json
-    report_path = os.path.join(DATA_DIR, "missions", mission_id, "mission_report.json")
-    
-    if not os.path.exists(report_path):
-        # Return initial state if report not created yet
-        return {
-            "global_status": "PENDING", 
-            "agents": []
-        }
-        
-    try:
-        with open(report_path, "r") as f:
-            data = json.load(f)
-        
-        # Extract audit trail steps for agents list
-        audit_trail = data.get("audit_trail", {})
-        agents = []
-        for step in audit_trail.get("steps_completed", []):
-            agents.append({
-                "agent_name": step,
-                "status": "SUCCESS"
-            })
-        
-        # MAP Backend 'status' to Contract 'global_status'
-        return {
-            "global_status": data.get("status", "IN_PROGRESS"),
-            "agents": agents
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to read mission report: {e}")
-
-@app.get("/api/missions")
-async def list_missions():
-    missions = []
-    base_dir = os.path.join(DATA_DIR, "missions")
-    if not os.path.exists(base_dir):
-        return []
-        
-    for m_id in os.listdir(base_dir):
-        # MissionOrchestratorAgent uses mission_report.json
-        report_path = os.path.join(base_dir, m_id, "mission_report.json")
-        # Image might be in artifacts/ subdirectory
-        img_path = os.path.join(base_dir, m_id, "artifacts", "input_image.jpg")
-        if not os.path.exists(img_path):
-            # Fallback to legacy path
-            img_path = os.path.join(base_dir, m_id, "ingest", "web_optimized.jpg")
-        
-        status = "UNKNOWN"
-        created_at = ""
-        title = None
-        
-        if os.path.exists(report_path):
-            try:
-                with open(report_path, "r") as f:
-                    d = json.load(f)
-                    status = d.get("status", "UNKNOWN")
-                    created_at = d.get("created_at", "")
-            except:
-                pass
-        
-        # Extract craft classification from vision output
-        vision_path = os.path.join(base_dir, m_id, "vision", "vision_output.json")
-        if os.path.exists(vision_path):
-            try:
-                with open(vision_path, "r") as f:
-                    vision_data = json.load(f)
-                    # Extract predicted class (e.g., "Madhubani", "Pottery", etc.)
-                    predicted_class = vision_data.get("predicted_class") or vision_data.get("classification")
-                    if predicted_class:
-                        title = f"{predicted_class}"
-            except:
-                pass
-        
-        # Fallback title based on status
-        if not title:
-            if status in ["COMPLETED", "success"]:
-                title = "Examination Record"
-            else:
-                title = "Pending Classification"
-                
-        thumb = f"/data/missions/{m_id}/artifacts/input_image.jpg" if os.path.exists(img_path) else None
-        
-        missions.append({
-            "mission_id": m_id,
-            "created_at": created_at,
-            "status": status,
-            "thumbnail": thumb,
-            "title": title
-        })
-        
-    # Sort by recent (optional but good)
-    return missions
-
-@app.get("/api/mission/{mission_id}/report")
-async def get_mission_report(mission_id: str):
-    # Standardized Manifest for Frontend
-    # Frontend expects: vision, story, auth, market, social, audio, bundle, image
-    # We map these to the likely locations in the data directory.
-    
-    base_url = f"/data/missions/{mission_id}"
-    mission_dir = os.path.join(DATA_DIR, "missions", mission_id)
-    
-    # 1. Dynamic Bundle Finder
-    packager_dir = os.path.join(mission_dir, "packager")
-    bundle_path = None
-    if os.path.exists(packager_dir):
-        for f in os.listdir(packager_dir):
-            if f.endswith(".zip"):
-                bundle_path = f"{base_url}/packager/{f}"
-                break
-    
-    # 2. Image Fallback
-    img_path = f"{base_url}/artifacts/input_image.jpg"
-    if not os.path.exists(os.path.join(mission_dir, "artifacts", "input_image.jpg")):
-         if os.path.exists(os.path.join(mission_dir, "ingest", "web_optimized.jpg")):
-             img_path = f"{base_url}/ingest/web_optimized.jpg"
-
-    return {
-        "mission_report": f"{base_url}/mission_report.json",
-        "vision": f"{base_url}/vision/vision_output.json",
-        "story": f"/api/mission/{mission_id}/story_composite",
-        "market": f"{base_url}/market/pricing_recommendation.json", # Best guess for market
-        "social": f"{base_url}/packager/export_manifest.json", # Contains social copy
-        "auth": f"{base_url}/authvalidator/authenticity_report.json",
-        "audio": f"{base_url}/media/narration_en.mp3",
-        "bundle": bundle_path,
-        "image": img_path
-    }
-
-@app.get("/api/mission/{mission_id}/story_composite")
-async def get_story_composite(mission_id: str):
-    """
-    Constructs a standardized Story JSON object for the frontend.
-    Handles legacy missions (heritage_story.md + json) and new missions (story_output.json).
-    """
-    mission_dir = os.path.join(DATA_DIR, "missions", mission_id)
-    storygen_dir = os.path.join(mission_dir, "storygen")
-    
-    if not os.path.exists(storygen_dir):
-        raise HTTPException(status_code=404, detail="Story not generated yet")
-
-    # 1. Try new format first (story_output.json)
-    output_json_path = os.path.join(storygen_dir, "story_output.json")
-    if os.path.exists(output_json_path):
-        try:
-            with open(output_json_path, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass # Fallback to legacy
-    
-    # 2. Legacy Fallback: Stitch heritage_story.md + story_claims.json
-    md_path = os.path.join(storygen_dir, "heritage_story.md")
-    claims_path = os.path.join(storygen_dir, "story_claims.json")
-    provenance_path = os.path.join(storygen_dir, "story_provenance.json")
-
-    final_story = {
-        "story_text": "",
-        "citations": [],
-        "confidence_level": "UNKNOWN",
-        "status": "PARTIAL_LEGACY"
-    }
-
-    # Read Markdown
-    if os.path.exists(md_path):
-        with open(md_path, "r", encoding="utf-8") as f:
-            final_story["story_text"] = f.read()
-
-    # Read Citations from Claims or Provenance
-    # Claims usually has [{"claim":..., "source":...}]
-    raw_citations = []
-    if os.path.exists(claims_path):
-        try:
-            with open(claims_path, "r", encoding="utf-8") as f:
-                claims_data = json.load(f) # list of dicts
-                if isinstance(claims_data, list):
-                    raw_citations = claims_data
-                elif isinstance(claims_data, dict) and "claims" in claims_data:
-                    raw_citations = claims_data["claims"]
-        except:
-            pass
-    
-    # Format simple list of strings for frontend if it expects strings, 
-    # OR keep structured if frontend expects objects.
-    # HeritageStoryReader.tsx currently maps over citations and renders them.
-    # It expects `string[]` in props: `citations?: string[]`
-    # BUT `get_mission_report` said: `story_output.json` usually has structured citations?
-    # Let's check how `HeritageStoryReader` works.
-    
-    # Convert raw citations to strings for compatibility
-    fmt_citations = []
-    for c in raw_citations:
-        if isinstance(c, dict):
-             # Try to format meaningful string
-             source = c.get("source_id", c.get("source", "Unknown"))
-             text = c.get("claim", c.get("fact", ""))
-             fmt_citations.append(f"[{source}] {text}")
-        elif isinstance(c, str):
-            fmt_citations.append(c)
-    
-    final_story["citations"] = fmt_citations
-    
-    return final_story
-
 # --- Static File Serving ---
-# Mount /data directory for mission artifacts (images, reports, etc.)
-if os.path.exists(DATA_DIR):
-    app.mount("/data", StaticFiles(directory=DATA_DIR), name="data")
+app.mount("/data", StaticFiles(directory=DATA_DIR), name="data")
+
 
 # --- SPA Serving (Production) ---
 # Serve React Frontend from app/frontend_dist

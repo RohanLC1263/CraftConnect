@@ -25,11 +25,26 @@ DISALLOWED_TERMS = [
     "authentic guarantee"
 ]
 
-# Hardcoded Metadata Database (Simulated for this implementation)
+# Hardcoded Metadata Database (All dataset classes)
 CRAFT_METADATA_DB = {
-    "madhubani": {"region": "Mithila, Bihar", "gi_linked": True, "tradition": "Folk Art Form"},
-    "blue pottery": {"region": "Jaipur, Rajasthan", "gi_linked": True, "tradition": "Ceramic"},
-    "kantha": {"region": "Bengal", "gi_linked": True, "tradition": "Embroidery"},
+    "gond": {"region": "Madhya Pradesh", "technique": "Dots and dashes pattern", "gi_linked": True, "tradition": "Tribal Art"},
+    "kalighat": {"region": "Kolkata, West Bengal", "technique": "Bold brushwork", "gi_linked": True, "tradition": "Folk Art"},
+    "kangra": {"region": "Himachal Pradesh", "technique": "Miniature painting", "gi_linked": True, "tradition": "Miniature Art"},
+    "kerala_mural": {"region": "Kerala", "technique": "Fresco painting", "gi_linked": True, "tradition": "Temple Art"},
+    "madhubani": {"region": "Mithila, Bihar", "technique": "Horror vacui, Dwi-rekha", "gi_linked": True, "tradition": "Folk Art"},
+    "pichwai": {"region": "Nathdwara, Rajasthan", "technique": "Cloth painting", "gi_linked": True, "tradition": "Devotional Art"},
+    "warli": {"region": "Maharashtra", "technique": "Geometric patterns", "gi_linked": True, "tradition": "Tribal Art"},
+    # Legacy entries for compatibility
+    "blue pottery": {"region": "Jaipur, Rajasthan", "technique": "Ceramic glazing", "gi_linked": True, "tradition": "Ceramic"},
+    "kantha": {"region": "Bengal", "technique": "Running stitch embroidery", "gi_linked": True, "tradition": "Embroidery"},
+    # Handle class enum format (CraftClass.MADHUBANI)
+    "craftclass.madhubani": {"region": "Mithila, Bihar", "technique": "Horror vacui, Dwi-rekha", "gi_linked": True, "tradition": "Folk Art"},
+    "craftclass.gond": {"region": "Madhya Pradesh", "technique": "Dots and dashes pattern", "gi_linked": True, "tradition": "Tribal Art"},
+    "craftclass.kalighat": {"region": "Kolkata, West Bengal", "technique": "Bold brushwork", "gi_linked": True, "tradition": "Folk Art"},
+    "craftclass.kangra": {"region": "Himachal Pradesh", "technique": "Miniature painting", "gi_linked": True, "tradition": "Miniature Art"},
+    "craftclass.kerala_mural": {"region": "Kerala", "technique": "Fresco painting", "gi_linked": True, "tradition": "Temple Art"},
+    "craftclass.pichwai": {"region": "Nathdwara, Rajasthan", "technique": "Cloth painting", "gi_linked": True, "tradition": "Devotional Art"},
+    "craftclass.warli": {"region": "Maharashtra", "technique": "Geometric patterns", "gi_linked": True, "tradition": "Tribal Art"},
 }
 
 class ArtisanTrustProfileAgent:
@@ -43,8 +58,11 @@ class ArtisanTrustProfileAgent:
 
     def __init__(self, logger: logging.Logger):
         self.logger = logger
+        # Import internally to avoid circular imports
+        from app.llm_backends import LLMRouter
+        self.llm_router = LLMRouter()
 
-    def analyze(self, craft_identity: str, artisan_inputs: Dict[str, Any] = {}) -> ArtisanTrustProfile:
+    def analyze(self, craft_identity: str, artisan_inputs: Dict[str, Any] = {}, story_text: str = "") -> ArtisanTrustProfile:
         self.logger.info(f"Generating Trust Profile for {craft_identity}")
         
         # 1. Safety Checks (Disallowed Terms)
@@ -56,8 +74,8 @@ class ArtisanTrustProfileAgent:
         # 3. Derive Badges (Deterministic)
         badges, badge_trace = self._derive_badges(craft_identity, artisan_inputs)
         
-        # 4. Build Sections
-        sections = self._build_profile_sections(craft_identity, artisan_inputs)
+        # 4. Build Sections (Hybrid)
+        sections = self._build_profile_sections(craft_identity, artisan_inputs, story_text)
         
         # 5. Marketplace Flags
         flags, flag_trace = self._generate_flags(craft_identity, artisan_inputs, badges)
@@ -71,7 +89,8 @@ class ArtisanTrustProfileAgent:
             "badges": badge_trace,
             "flags": flag_trace,
             "non_ai_skipped": NON_AI_FIELDS,
-            "inputs_provided": list(artisan_inputs.keys())
+            "inputs_provided": list(artisan_inputs.keys()),
+            "hybrid_enrichment": bool(story_text)
         }
         
         return ArtisanTrustProfile(
@@ -145,7 +164,7 @@ class ArtisanTrustProfileAgent:
             
         return badges, trace
 
-    def _build_profile_sections(self, craft_id: str, inputs: Dict[str, Any]):
+    def _build_profile_sections(self, craft_id: str, inputs: Dict[str, Any], story_text: str):
         sections = []
         meta = CRAFT_METADATA_DB.get(craft_id.lower(), {})
         
@@ -160,18 +179,55 @@ class ArtisanTrustProfileAgent:
             non_ai_field=True
         ))
         
-        # 2. Region (Derived)
+        # 2. Region (Hybrid: DB Title + LLM Description)
         region = meta.get("region")
+        region_content = region
+        
+        if region and story_text:
+            # Enrich with LLM
+            prompt = (
+                f"Context: {story_text}\n"
+                f"Task: Write a 1-sentence cultural context about the region '{region}' for this craft.\n"
+                "Keep it under 20 words. Focus on why this region matters."
+            )
+            enriched = self._quick_llm(prompt)
+            if enriched:
+                region_content = f"{region}\n\n{enriched}"
+
         sections.append(ProfileSection(
             id="craft_region",
             title="Region & Heritage",
-            content=region if region else None,
-            source="derived" if region else "user_required",
+            content=region_content if region else None,
+            source="hybrid" if region and story_text else ("derived" if region else "user_required"),
             rationale="Provenance is a key driver of value for handmade goods.",
             non_ai_field=False
         ))
+
+        # 3. Technique (Hybrid)
+        technique = meta.get("technique")
+        tech_content = technique
         
-        # 3. Certifications (Empty, User Required)
+        if technique and story_text:
+             # Enrich with LLM
+            prompt = (
+                f"Context: {story_text}\n"
+                f"Task: Write a 1-sentence technical detail about '{technique}' used in this craft.\n"
+                "Keep it under 20 words. Focus on the skill involved."
+            )
+            enriched = self._quick_llm(prompt)
+            if enriched:
+                tech_content = f"{technique}\n\n{enriched}"
+
+        sections.append(ProfileSection(
+            id="craft_technique",
+            title="Technique",
+            content=tech_content if technique else None,
+            source="hybrid" if technique and story_text else ("derived" if technique else "user_required"),
+            rationale="Specific techniques define the craft's authenticity.",
+            non_ai_field=False
+        ))
+        
+        # 4. Certifications
         sections.append(ProfileSection(
             id="certifications",
             title="Certifications & Awards",
@@ -182,6 +238,15 @@ class ArtisanTrustProfileAgent:
         ))
         
         return sections
+
+    def _quick_llm(self, prompt: str) -> Optional[str]:
+        try:
+            resp, _, _ = self.llm_router.generate_with_fallback(prompt, max_tokens=60, temperature=0.3)
+            if resp.get("status") == "SUCCESS":
+                return resp.get("text", "").strip().replace('"', '')
+        except Exception as e:
+            self.logger.warning(f"Trust Profile Enrichment Failed: {e}")
+        return None
 
     def _generate_flags(self, craft_id: str, inputs: Dict[str, Any], badges: List[TrustBadge]):
         flags = []

@@ -115,7 +115,7 @@ class OutputValidator:
         """
         Validate that named entities in text appear in retrievals
         
-        Simple implementation using regex for proper nouns
+        Issue 29: Use regex sentence splitting for better accuracy
         
         Args:
             text: Generated text
@@ -127,25 +127,27 @@ class OutputValidator:
         # Combine all retrieval text
         retrieval_text = " ".join([r.text_snippet for r in retrievals])
         
-        # Extract capitalized words (simple named entity detection)
-        # Exclude common words and sentence starts
-        words = text.split()
-        entities = []
-
-        # Allowlist for structured tokens / transition words that are not real entities
-        non_entity_tokens = {"URL", "Further", "Additional"}
+        # Issue 29: Use regex to split into sentences
+        sentences = re.split(r'(?<=[.!?])\s+', text)
         
-        for i, word in enumerate(words):
-            # Skip if at sentence start
-            if i > 0 and words[i-1].endswith('.'):
-                continue
-            
-            # Check if capitalized and not common word
-            if word[0].isupper() and len(word) > 2:
-                # Remove punctuation
-                clean_word = re.sub(r'[^\w]', '', word)
-                if clean_word and clean_word not in ["The", "This", "These", "Those", "It", "Its"] and clean_word not in non_entity_tokens:
-                    entities.append(clean_word)
+        # Allowlist for structured tokens / transition words that are not real entities
+        non_entity_tokens = {"URL", "Further", "Additional", "SOURCE", "Note", "Important"}
+        common_words = {"The", "This", "These", "Those", "It", "Its", "In", "On", "At", "For", "With", "From", "To", "Of", "And", "Or", "But", "By", "As", "If", "Then", "When", "Where", "Here", "There"}
+        
+        entities = []
+        for sentence in sentences:
+            words = sentence.split()
+            for i, word in enumerate(words):
+                # Skip first word of sentence (capitalized due to sentence start)
+                if i == 0:
+                    continue
+                
+                # Check if capitalized and not common word
+                if len(word) > 2 and word[0].isupper():
+                    # Remove punctuation
+                    clean_word = re.sub(r'[^\w]', '', word)
+                    if clean_word and clean_word not in common_words and clean_word not in non_entity_tokens:
+                        entities.append(clean_word)
         
         # Check if entities appear in retrievals
         ungrounded_entities = []

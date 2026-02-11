@@ -94,7 +94,7 @@ class RegionCandidate(BaseModel):
 
 
 class VisionOutput(BaseModel):
-    """VisionAgent output artifact"""
+    """CraftClassifierAgent / Orchestrator vision output artifact (Issue 25: clarified producer)"""
     image_id: str
     predictions: List[Prediction] = Field(..., min_items=1, max_items=3)
     materials: List[MaterialPrediction] = Field(default_factory=list)
@@ -122,11 +122,16 @@ class Retrieval(BaseModel):
 
 
 class RetrievalQuality(BaseModel):
-    """Metrics for retrieval quality assessment"""
+    """Metrics for retrieval quality assessment (Issue 18: aligned with RAG output)"""
     no_matches: bool = False
     avg_similarity: float = Field(default=0.0, ge=0.0, le=1.0)
     source_tier_distribution: Dict[str, int] = Field(default_factory=dict)
     coverage: List[str] = Field(default_factory=list)
+    # Issue 18: Fields produced by RAGRetrieverAgent
+    blocked_content_detected: bool = False
+    blocked_reason: Optional[str] = None
+    blocked_claim_id: Optional[str] = None
+    sources_used_count: int = 0
 
 
 class DownstreamInstructions(BaseModel):
@@ -156,6 +161,32 @@ class RAGRetrieval(BaseModel):
     def no_matches(self) -> bool:
         return self.retrieval_quality.no_matches
 
+
+
+# ===========================
+# MarketIntelligenceAgent Output
+# ===========================
+
+class MarketPriceRange(BaseModel):
+    min: Optional[int] = None
+    max: Optional[int] = None
+    currency: str = "INR"
+
+
+class MarketSnapshot(BaseModel):
+    """MarketIntelligenceAgent output artifact"""
+    status: Literal["EXPERIMENTAL", "INSUFFICIENT_DATA"]
+    confidence: float
+    volatility: str  # "MEDIUM", "HIGH"
+    last_updated: str
+    sources_used: List[str] = Field(default_factory=list)
+    excluded_sources: List[str] = Field(default_factory=list)
+    price_range: MarketPriceRange
+    insights: List[str] = Field(default_factory=list)
+    disclaimer: str
+    allowed_for_decision_making: bool = False
+    agent_version: str
+    created_at: str
 
 
 # ===========================

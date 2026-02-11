@@ -7,6 +7,7 @@ All artifacts are immutable once written.
 
 import json
 import logging
+import os
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -21,6 +22,9 @@ from app.agents.schemas import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Issue 14: Use env variable for base directory
+DATA_DIR = os.getenv("CRAFTCONNECT_DATA_DIR", "data")
 
 
 class ArtifactManager:
@@ -69,7 +73,10 @@ class ArtifactManager:
         "human_edit_patch": HumanEditPatch,
     }
     
-    def __init__(self, base_dir: str = "data/missions"):
+    def __init__(self, base_dir: str = None):
+        # Issue 14: Default to env-configured DATA_DIR/missions
+        if base_dir is None:
+            base_dir = os.path.join(DATA_DIR, "missions")
         self.base_dir = Path(base_dir)
         self.base_dir.mkdir(parents=True, exist_ok=True)
         logger.info(f"ArtifactManager initialized with base_dir: {self.base_dir}")

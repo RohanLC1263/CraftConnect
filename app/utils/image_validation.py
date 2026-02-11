@@ -7,6 +7,10 @@ from typing import Tuple, Optional
 
 MAX_IMAGE_SIZE_MB = 10
 VALID_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+# Issue 22: Decompression bomb protection (max 25 megapixels)
+MAX_PIXELS = 25 * 1024 * 1024
+# Valid PIL formats
+VALID_PIL_FORMATS = ['JPEG', 'PNG', 'WEBP']
 
 def validate_image(image_path: str) -> Tuple[bool, Optional[str], Optional[str]]:
     """
@@ -15,8 +19,9 @@ def validate_image(image_path: str) -> Tuple[bool, Optional[str], Optional[str]]
     Checks:
     1. File existence
     2. File size limit
-    3. Mime type
-    4. PIL Image verification (detects corruption)
+    3. Content-based type detection (Issue 22)
+    4. Decompression bomb protection (Issue 22)
+    5. PIL Image verification (detects corruption)
     
     Returns:
         (is_valid, error_code, error_message)
@@ -34,16 +39,23 @@ def validate_image(image_path: str) -> Tuple[bool, Optional[str], Optional[str]]
     size_mb = path.stat().st_size / (1024 * 1024)
     if size_mb > MAX_IMAGE_SIZE_MB:
         return False, "IMAGE_TOO_LARGE", f"Image size {size_mb:.2f}MB exceeds limit of {MAX_IMAGE_SIZE_MB}MB"
-        
-    # 3. Mime Type
-    mime_type, _ = mimetypes.guess_type(path)
-    if mime_type not in VALID_MIME_TYPES:
-        return False, "INVALID_FORMAT", f"Unsupported image format: {mime_type}. Supported: {VALID_MIME_TYPES}"
-        
-    # 4. Integrity Check
+    
+    # 3 & 4 & 5: Content-based validation with PIL
     try:
         with Image.open(path) as img:
-            img.verify() # Checks for corruption
+            # Issue 22: Content-based format detection (not extension-based)
+            if img.format not in VALID_PIL_FORMATS:
+                return False, "INVALID_FORMAT", f"Unsupported image format: {img.format}. Supported: {VALID_PIL_FORMATS}"
+            
+            # Issue 22: Decompression bomb protection
+            width, height = img.size
+            if width * height > MAX_PIXELS:
+                return False, "IMAGE_TOO_LARGE", f"Image dimensions ({width}x{height}) exceed maximum pixel limit"
+            
+            # Verify integrity
+            img.verify()
+    except Image.DecompressionBombError:
+        return False, "DECOMPRESSION_BOMB", "Image appears to be a decompression bomb and was rejected"
     except Exception as e:
         return False, "IMAGE_CORRUPTED", f"Image file is corrupted or unreadable: {str(e)}"
         

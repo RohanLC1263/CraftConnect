@@ -1,11 +1,16 @@
 "use client"
 
 import type { PrivateCollectionProps, CatalogEntry } from '@/types/private-collection';
+import { Button } from '@/components/ui/button';
+import { Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
-function CatalogEntryCard({ entry, onClick }: {
+function CatalogEntryCard({ entry, onClick, onDelete }: {
     entry: CatalogEntry;
     onClick?: () => void;
+    onDelete?: () => void;
 }) {
+    const { t } = useTranslation();
     const formattedDate = new Date(entry.cataloged_date).toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'long',
@@ -28,6 +33,22 @@ function CatalogEntryCard({ entry, onClick }: {
                 {/* Matting */}
                 <div className="absolute inset-4 border border-stone-200 rounded-sm pointer-events-none z-10" />
 
+                {onDelete && (
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onDelete();
+                        }}
+                        className="absolute top-3 right-3 z-20 inline-flex items-center justify-center h-9 w-9 rounded-full bg-white/90 backdrop-blur-md border border-stone-200 text-stone-700 hover:bg-white hover:text-red-600 transition-colors shadow-sm"
+                        aria-label={t("collection.card.delete")}
+                        title={t("collection.card.delete")}
+                    >
+                        <Trash2 size={16} />
+                    </button>
+                )}
+
                 {/* Image */}
                 <img
                     src={entry.image_url}
@@ -40,7 +61,7 @@ function CatalogEntryCard({ entry, onClick }: {
             <div className="mt-4 space-y-1">
                 {/* Catalog ID */}
                 <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                    Entry #{entry.catalog_entry_id}
+                    {t("collection.card.entry_prefix")}{entry.catalog_entry_id}
                 </p>
 
                 {/* Title */}
@@ -50,12 +71,12 @@ function CatalogEntryCard({ entry, onClick }: {
 
                 {/* Date */}
                 <p className="text-sm text-muted-foreground font-light">
-                    Cataloged {formattedDate}
+                    {t("collection.card.cataloged_prefix")} {formattedDate}
                 </p>
 
                 {/* State */}
                 <p className="text-xs text-forest-jade font-medium">
-                    Prepared for Exhibition
+                    {t("collection.card.state_sealed")}
                 </p>
             </div>
         </div>
@@ -63,6 +84,7 @@ function CatalogEntryCard({ entry, onClick }: {
 }
 
 function CreateNewEntry({ onClick }: { onClick?: () => void }) {
+    const { t } = useTranslation();
     return (
         <div
             onClick={onClick}
@@ -79,13 +101,13 @@ function CreateNewEntry({ onClick }: { onClick?: () => void }) {
                         <span className="text-3xl text-stone-400">+</span>
                     </div>
                     <p className="text-base font-serif text-deep-charcoal">
-                        Create New Work
+                        {t("collection.create.title")}
                     </p>
                 </div>
             </div>
             <div className="mt-4 space-y-1">
                 <p className="text-sm text-muted-foreground font-light text-center">
-                    Begin a new documentation
+                    {t("collection.create.subtitle")}
                 </p>
             </div>
         </div>
@@ -96,27 +118,42 @@ export function PrivateCollection({
     entries,
     onEntryClick,
     onCreateNew,
+    onDeleteEntry,
+    onDeleteAll,
     className = ''
 }: PrivateCollectionProps) {
+    const { t } = useTranslation();
     return (
         <div className={`min-h-screen bg-canvas ${className}`}>
             {/* Header */}
             <div className="max-w-7xl mx-auto px-8 py-12 space-y-6">
                 <div className="text-center space-y-3">
                     <h1 className="text-5xl md:text-6xl font-serif font-normal text-midnight-indigo tracking-tight">
-                        The Private Collection
+                        {t("collection.title")}
                     </h1>
                     <p className="text-lg text-muted-foreground font-light leading-relaxed max-w-2xl mx-auto">
-                        Your documented works, archived and prepared for exhibition.
+                        {t("collection.subtitle")}
                     </p>
                 </div>
 
                 {/* Entry Count */}
                 {entries.length > 0 && (
-                    <div className="text-center">
+                    <div className="text-center space-y-4">
                         <p className="text-sm text-muted-foreground font-light">
-                            {entries.length} {entries.length === 1 ? 'entry' : 'entries'} cataloged
+                            {entries.length === 1 ? t("collection.count_one", { count: 1 }) : t("collection.count_other", { count: entries.length })}
                         </p>
+                        {onDeleteAll && (
+                            <div className="flex justify-center">
+                                <Button
+                                    variant="destructive"
+                                    className="rounded-full px-6 shadow-lg transition-all hover:scale-105"
+                                    onClick={onDeleteAll}
+                                >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    {t("collection.btn.delete_all")}
+                                </Button>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
@@ -137,6 +174,7 @@ export function PrivateCollection({
                             <CatalogEntryCard
                                 entry={entry}
                                 onClick={() => onEntryClick?.(entry.catalog_entry_id)}
+                                onDelete={onDeleteEntry ? () => onDeleteEntry(entry.catalog_entry_id) : undefined}
                             />
                         </div>
                     ))}
@@ -150,10 +188,10 @@ export function PrivateCollection({
                         </div>
                         <div className="space-y-2">
                             <h2 className="text-2xl font-serif text-midnight-indigo">
-                                Your Archive Awaits
+                                {t("collection.empty.title")}
                             </h2>
                             <p className="text-base text-muted-foreground font-light max-w-md mx-auto">
-                                Completed catalog entries will appear here once sealed and prepared for exhibition.
+                                {t("collection.empty.desc")}
                             </p>
                         </div>
                     </div>

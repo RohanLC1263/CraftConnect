@@ -20,8 +20,10 @@ class ListingContentDraft(BaseModel):
     This is a structural scaffold, not a final published entity.
     """
     title: ListingField
+    short_description: Optional[ListingField] = Field(None, description="A brief tagline (1-2 sentences)")
     description: ListingField
     bullet_points: List[ListingField]
+    tags: List[str] = Field(default_factory=list, description="Search keywords")
     materials: ListingField = Field(..., description="Strictly user-required field")
     care_instructions: ListingField = Field(..., description="Strictly user-required field")
     artisan_attribution: ListingField

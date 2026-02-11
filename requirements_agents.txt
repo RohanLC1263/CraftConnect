@@ -18,7 +18,11 @@ pyttsx3>=2.90  # Offline TTS (Windows: SAPI5, Linux: espeak, Mac: NSSpeechSynthe
 gTTS>=2.3.0  # Google TTS (free, requires internet)
 # Note: pyttsx3 is preferred for offline use
 
+# STT (free, local)
+faster-whisper>=0.10.0  # Local Whisper (CPU, FREE - default for ConversationAgent)
+
 # Image processing (for IngestAgent)
+
 scipy>=1.10.0  # For blur detection
 
 # Optional: Better TTS voices

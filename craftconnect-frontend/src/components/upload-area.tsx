@@ -77,7 +77,7 @@ export function UploadArea({ onFileSelect, onSubmit, error }: UploadAreaProps) {
         onDrop={handleDrop}
         onClick={handleClick}
         className={cn(
-          "relative border-3 border-dashed rounded-2xl p-12 transition-all duration-300 cursor-pointer",
+          "relative border-[3px] border-dashed rounded-2xl p-12 transition-all duration-300 cursor-pointer",
           "hover:border-[#D2691E] hover:bg-[#FFF8DC]/50",
           isDragging
             ? "border-[#D2691E] bg-[#FFE4B5]/50 scale-[1.02]"

@@ -2,6 +2,7 @@
 
 import type { SellingYourWorkProps } from '@/types/selling-your-work';
 import type { CatalogEntry } from '@/types/private-collection';
+import { useTranslation } from 'react-i18next';
 
 // --- Reusable UI Components ---
 
@@ -40,45 +41,47 @@ function TextBlock({ title, content, keyPoint }: { title: string; content: strin
 
 // --- Module 1: How Marketplaces See Handcrafted Work ---
 
+// --- Module 1: How Marketplaces See Handcrafted Work ---
 function Module1() {
+    const { t } = useTranslation();
     return (
         <section className="max-w-3xl mx-auto py-16">
             <ModuleHeader
-                title="How Marketplaces See Handcrafted Work"
-                description="Online platforms have specific requirements for listings. Understanding why these exist helps you prepare your work for a wider audience."
+                title={t("selling.module1.title")}
+                description={t("selling.module1.subtitle")}
             />
 
             <TextBlock
-                title="Why Multiple Images Are Required"
+                title={t("selling.module1.images.title")}
                 content={[
-                    "Marketplaces ask for multiple images because online buyers cannot touch or examine your work in person. Each angle helps them understand the physical reality of the object.",
-                    "The front view shows overall design, the back view reveals construction quality, and detail shots prove your craftsmanship. Context shots help them imagine it in their space."
+                    t("selling.module1.images.p1"),
+                    t("selling.module1.images.p2")
                 ]}
-                keyPoint="This isn't about marketing—it's about replacing the experience of holding your work in their hands."
+                keyPoint={t("selling.module1.images.key")}
             />
 
             <TextBlock
-                title="Why Care Instructions Matter"
+                title={t("selling.module1.care.title")}
                 content={[
-                    "When you sell handcrafted items, buyers need to know how to preserve them. Care instructions prevent accidental damage (like washing a dry-clean item) and disappointed returns.",
-                    "Marketplaces require this because it protects both you and the buyer from preventable mistakes."
+                    t("selling.module1.care.p1"),
+                    t("selling.module1.care.p2")
                 ]}
             />
 
             <TextBlock
-                title="Why Dimensions and Materials Are Mandatory"
+                title={t("selling.module1.dimensions.title")}
                 content={[
-                    "Platforms ask for exact dimensions and materials for specific legal and practical reasons. Customs regulations require material disclosure, and safety standards apply to certain categories.",
-                    "Buyers also have allergies or sensitivities, and shipping costs depend heavily on accurate size and weight."
+                    t("selling.module1.dimensions.p1"),
+                    t("selling.module1.dimensions.p2")
                 ]}
-                keyPoint="This information isn't optional—it's compliance."
+                keyPoint={t("selling.module1.dimensions.key")}
             />
 
             <TextBlock
-                title="Why Consistency Builds Trust"
+                title={t("selling.module1.trust.title")}
                 content={[
-                    "When your listing matches what arrives in the mail, buyers trust you. Consistency means photos show the actual item, descriptions match the physical product, and listed materials are accurate.",
-                    "Trust leads to repeat buyers and positive reviews, which are the currency of online marketplaces."
+                    t("selling.module1.trust.p1"),
+                    t("selling.module1.trust.p2")
                 ]}
             />
         </section>
@@ -88,24 +91,31 @@ function Module1() {
 // --- Module 2: Catalog to Listing Mapping ---
 
 function Module2({ examples }: { examples: CatalogEntry[] }) {
+    const { t } = useTranslation();
     const exampleEntry = examples[0] || {
-        title: "Authentic Madhubani Handcrafted Art",
-        image_url: "/placeholder-art.jpg", // Fallback if no entry
+        title: t("selling.module2.example.title"),
+        image_url: "/madhubani-example.jpg",
         catalog_entry_id: "CC-0000"
     };
 
     return (
         <section className="max-w-4xl mx-auto py-16 bg-canvas/30 rounded-xl px-8 md:px-16 my-16">
             <ModuleHeader
-                title="From Catalog Entry → Marketplace Listing"
-                description="See how your sealed catalog entry maps directly to marketplace requirements."
+                title={t("selling.module2.title")}
+                description={t("selling.module2.subtitle")}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
                 {/* Left: Component */}
-                <div className="space-y-8">
+                <div className="space-y-8 relative">
+                    <div className="absolute right-0 top-1/2 -mr-6 hidden md:block text-stone-300 transform -translate-y-1/2">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M5 12h14m-7-7 7 7-7 7" />
+                        </svg>
+                    </div>
+
                     <div className="space-y-4">
-                        <p className="text-xs uppercase tracking-wider text-muted-foreground">Your Catalog Entry</p>
+                        <p className="text-xs uppercase tracking-wider text-muted-foreground text-center md:text-left">{t("selling.module2.your_catalog")}</p>
 
                         {/* Mock Catalog Card */}
                         <div className="bg-white p-4 border-2 border-stone-200 rounded-lg shadow-sm">
@@ -114,8 +124,8 @@ function Module2({ examples }: { examples: CatalogEntry[] }) {
                             </div>
                             <h4 className="font-serif text-lg text-midnight-indigo">{exampleEntry.title}</h4>
                             <div className="mt-2 space-y-1 text-sm text-muted-foreground">
-                                <p>Materials: 100% Cotton, Natural Dyes</p>
-                                <p>Care: Dry Clean Only</p>
+                                <p>{t("selling.module2.materials")}: {t("selling.module2.example.materials_val")}</p>
+                                <p>{t("selling.module2.care")}: {t("selling.module2.example.care_val")}</p>
                             </div>
                         </div>
                     </div>
@@ -124,22 +134,22 @@ function Module2({ examples }: { examples: CatalogEntry[] }) {
                 {/* Right: Explanation */}
                 <div className="space-y-8">
                     <div className="space-y-4">
-                        <p className="text-xs uppercase tracking-wider text-forest-jade">How Marketplaces Use This</p>
+                        <p className="text-xs uppercase tracking-wider text-forest-jade">{t("selling.module2.how_used")}</p>
 
                         <div className="space-y-6">
-                            <div>
-                                <h5 className="font-medium text-midnight-indigo mb-1">Title → Product Title</h5>
-                                <p className="text-sm font-light text-deep-charcoal">Platforms display this strict naming format in search results to help buyers find specific crafts.</p>
+                            <div className="relative pl-6 border-l-2 border-stone-100">
+                                <h5 className="font-medium text-midnight-indigo mb-1">{t("selling.module2.title_map")}</h5>
+                                <p className="text-sm font-light text-deep-charcoal">{t("selling.module2.title_desc")}</p>
                             </div>
 
-                            <div>
-                                <h5 className="font-medium text-midnight-indigo mb-1">Images → Primary Gallery</h5>
-                                <p className="text-sm font-light text-deep-charcoal">These become your high-resolution indicators. Buyers zoom into these to examine details closely.</p>
+                            <div className="relative pl-6 border-l-2 border-stone-100">
+                                <h5 className="font-medium text-midnight-indigo mb-1">{t("selling.module2.images_map")}</h5>
+                                <p className="text-sm font-light text-deep-charcoal">{t("selling.module2.images_desc")}</p>
                             </div>
 
-                            <div>
-                                <h5 className="font-medium text-midnight-indigo mb-1">Materials → Specifications</h5>
-                                <p className="text-sm font-light text-deep-charcoal">This appears in the technical specifications section, required for customs and allergy compliance.</p>
+                            <div className="relative pl-6 border-l-2 border-stone-100">
+                                <h5 className="font-medium text-midnight-indigo mb-1">{t("selling.module2.materials_map")}</h5>
+                                <p className="text-sm font-light text-deep-charcoal">{t("selling.module2.materials_desc")}</p>
                             </div>
                         </div>
                     </div>
@@ -152,55 +162,67 @@ function Module2({ examples }: { examples: CatalogEntry[] }) {
 // --- Module 3: Common Realities ---
 
 function Module3() {
+    const { t } = useTranslation();
     return (
         <section className="max-w-3xl mx-auto py-16">
             <ModuleHeader
-                title="Common Marketplace Realities (Without Fear)"
-                description="Demystifying the parts of selling that can feel intimidating. These are normal business realities, not personal failures."
+                title={t("selling.module3.title")}
+                description={t("selling.module3.subtitle")}
             />
 
             <div className="space-y-4">
                 <details className="group border border-stone-200 rounded-lg bg-white open:bg-stone-50 transition-all p-4">
                     <summary className="cursor-pointer font-serif text-lg text-midnight-indigo flex justify-between items-center group-hover:text-terracotta transition-colors">
-                        Returns: Why They Happen
+                        {t("selling.module3.returns.title")}
                         <span className="text-stone-400 group-open:rotate-180 transition-transform">▼</span>
                     </summary>
                     <div className="mt-4 text-base font-light text-deep-charcoal leading-relaxed space-y-2">
-                        <p>Returns are a normal part of online selling. They happen for many reasons: buyers ordering the wrong size, screens showing colors differently, or simple changes of mind.</p>
-                        <p>Most returns aren't about your craftsmanship—they're about the limitations of online shopping. What matters is handling them professionally with accurate photos and honest descriptions.</p>
+                        <p>{t("selling.module3.returns.p1")}</p>
+                        <ul className="list-disc pl-5 space-y-1 text-stone-600">
+                            <li>{t("selling.module3.returns.reason1")}</li>
+                            <li>{t("selling.module3.returns.reason2")}</li>
+                            <li>{t("selling.module3.returns.reason3")}</li>
+                        </ul>
+                        <p className="text-sm italic mt-2 text-stone-500">{t("selling.module3.returns.note")}</p>
                     </div>
                 </details>
 
                 <details className="group border border-stone-200 rounded-lg bg-white open:bg-stone-50 transition-all p-4">
                     <summary className="cursor-pointer font-serif text-lg text-midnight-indigo flex justify-between items-center group-hover:text-terracotta transition-colors">
-                        Customer Questions
+                        {t("selling.module3.questions.title")}
                         <span className="text-stone-400 group-open:rotate-180 transition-transform">▼</span>
                     </summary>
                     <div className="mt-4 text-base font-light text-deep-charcoal leading-relaxed space-y-2">
-                        <p>Buyers will ask questions like "Can you make this in blue?" or "Is this safe for kids?". This is healthy engagement.</p>
-                        <p>Responding clearly and respectfully builds trust. You don't need to say yes to every request, but a polite response leaves a lasting positive impression.</p>
+                        <p>{t("selling.module3.questions.p1")}</p>
+                        <p>{t("selling.module3.questions.p2")}</p>
                     </div>
                 </details>
 
                 <details className="group border border-stone-200 rounded-lg bg-white open:bg-stone-50 transition-all p-4">
                     <summary className="cursor-pointer font-serif text-lg text-midnight-indigo flex justify-between items-center group-hover:text-terracotta transition-colors">
-                        Platform Commissions (Conceptual)
+                        {t("selling.module3.commissions.title")}
                         <span className="text-stone-400 group-open:rotate-180 transition-transform">▼</span>
                     </summary>
                     <div className="mt-4 text-base font-light text-deep-charcoal leading-relaxed space-y-2">
-                        <p>Marketplaces charge commissions to cover payment processing, support, and platform maintenance. This is the cost of reaching buyers you wouldn't find otherwise.</p>
-                        <p>Factor this into your pricing, but don't artificially inflate prices to "beat" the commission—buyers compare prices across sellers.</p>
+                        <p>{t("selling.module3.commissions.p1")}</p>
+                        <ul className="list-disc pl-5 space-y-1 text-stone-600">
+                            <li>{t("selling.module3.commissions.benefit1")}</li>
+                            <li>{t("selling.module3.commissions.benefit2")}</li>
+                            <li>{t("selling.module3.commissions.benefit3")}</li>
+                            <li>{t("selling.module3.commissions.benefit4")}</li>
+                        </ul>
+                        <p>{t("selling.module3.commissions.p2")}</p>
                     </div>
                 </details>
 
                 <details className="group border border-stone-200 rounded-lg bg-white open:bg-stone-50 transition-all p-4">
                     <summary className="cursor-pointer font-serif text-lg text-midnight-indigo flex justify-between items-center group-hover:text-terracotta transition-colors">
-                        Responsibility & Communication
+                        {t("selling.module3.first_sale.title")}
                         <span className="text-stone-400 group-open:rotate-180 transition-transform">▼</span>
                     </summary>
                     <div className="mt-4 text-base font-light text-deep-charcoal leading-relaxed space-y-2">
-                        <p>You provide the service, the platform provides the space. You are responsible for shipping on time, packaging safely, and communicating.</p>
-                        <p>Good communication prevents most problems. Update buyers if there's a delay, and answer questions within 24 hours.</p>
+                        <p>{t("selling.module3.first_sale.p1")}</p>
+                        <p>{t("selling.module3.first_sale.p2")}</p>
                     </div>
                 </details>
             </div>
@@ -211,41 +233,43 @@ function Module3() {
 // --- Module 4: Digital Basics ---
 
 function Module4() {
+    const { t } = useTranslation();
     return (
         <section className="max-w-3xl mx-auto py-16">
             <ModuleHeader
-                title="Digital Basics for Independent Artisans"
-                description="Foundational skills for presenting yourself in the digital world. These small habits make a big difference."
+                title={t("selling.module4.title")}
+                description={t("selling.module4.subtitle")}
             />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-3 p-6 border border-stone-200 rounded-lg bg-white">
-                    <h4 className="font-serif text-lg text-midnight-indigo">Writing Clearly</h4>
+                    <h4 className="font-serif text-lg text-midnight-indigo">{t("selling.module4.writing.title")}</h4>
                     <p className="text-sm font-light text-deep-charcoal leading-relaxed">
-                        Use simple sentences. Avoid jargon. Explain your process ("hand-painted" vs "printed") clearly. Remember, what's obvious to you may be new to a stranger.
+                        {t("selling.module4.writing.desc")}
                     </p>
                 </div>
 
                 <div className="space-y-3 p-6 border border-stone-200 rounded-lg bg-white">
-                    <h4 className="font-serif text-lg text-midnight-indigo">Consistent Photos</h4>
+                    <h4 className="font-serif text-lg text-midnight-indigo">{t("selling.module4.photos.title")}</h4>
                     <p className="text-sm font-light text-deep-charcoal leading-relaxed">
-                        Use natural light. Keep backgrounds simple and consistent. Show the same angles for similar items. You don't need a pro camera—just consistency.
+                        {t("selling.module4.photos.desc")}
                     </p>
                 </div>
 
                 <div className="space-y-3 p-6 border border-stone-200 rounded-lg bg-white">
-                    <h4 className="font-serif text-lg text-midnight-indigo">Respectful Replies</h4>
+                    <h4 className="font-serif text-lg text-midnight-indigo">{t("selling.module4.replies.title")}</h4>
                     <p className="text-sm font-light text-deep-charcoal leading-relaxed">
-                        Greet politely. Answer directly. Thank them for interest. Every message is a chance to build reputation, even if you don't make a sale.
+                        {t("selling.module4.replies.desc")}
                     </p>
                 </div>
 
                 <div className="space-y-3 p-6 border border-stone-200 rounded-lg bg-white">
-                    <h4 className="font-serif text-lg text-midnight-indigo">Keeping Records</h4>
+                    <h4 className="font-serif text-lg text-midnight-indigo">{t("selling.module4.records.title")}</h4>
                     <p className="text-sm font-light text-deep-charcoal leading-relaxed">
-                        Save order confirmations and shipping receipts. Document custom requests. This helps you resolve disputes and remember what works best.
+                        {t("selling.module4.records.desc")}
                     </p>
                 </div>
+
             </div>
         </section>
     );
@@ -255,16 +279,17 @@ function Module4() {
 // --- Main Container ---
 
 export function SellingYourWork({ catalogEntries, className = '' }: SellingYourWorkProps) {
+    const { t } = useTranslation();
     return (
         <div className={`min-h-screen bg-white ${className}`}>
             {/* Intro Hero */}
             <div className="bg-canvas border-b border-stone-200">
                 <div className="max-w-4xl mx-auto px-8 py-20 text-center space-y-6">
                     <h1 className="text-5xl md:text-6xl font-serif font-normal text-midnight-indigo tracking-tight">
-                        Selling Your Work
+                        {t("selling.hero.title")}
                     </h1>
                     <p className="text-xl text-deep-charcoal font-light leading-relaxed">
-                        A guide to understanding how the world connects with your craft.
+                        {t("selling.hero.subtitle")}
                     </p>
                     <div className="pt-8">
                         <span className="inline-block w-16 h-1 bg-terracotta/30 rounded-full"></span>
@@ -291,9 +316,9 @@ export function SellingYourWork({ catalogEntries, className = '' }: SellingYourW
             {/* Footer / Conclusion */}
             <div className="bg-canvas border-t border-stone-200 mt-20">
                 <div className="max-w-3xl mx-auto px-8 py-20 text-center space-y-6">
-                    <h2 className="text-2xl font-serif text-midnight-indigo">Your craft has dignity.</h2>
+                    <h2 className="text-2xl font-serif text-midnight-indigo">{t("selling.footer.title")}</h2>
                     <p className="text-lg text-muted-foreground font-light leading-relaxed">
-                        This space is here to help you navigate the marketplace with confidence. Take your time, learn at your own pace, and remember that your skill is the foundation of it all.
+                        {t("selling.footer.message")}
                     </p>
                 </div>
             </div>

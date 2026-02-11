@@ -1,0 +1,25 @@
+{
+    "craft_type": "Banarasi Silk Saree",
+    "craft_name": "Banarasi Brocade Weaving",
+    "materials": [
+        "Silk",
+        "Gold Zari",
+        "Silver Threads"
+    ],
+    "techniques": [
+        "Handloom Weaving",
+        "Jacquard Weaving",
+        "Brocade"
+    ],
+    "region": "Varanasi, Uttar Pradesh",
+    "quality_level": "premium",
+    "unique_features": [
+        "Intricate floral motifs",
+        "Traditional Persian influence",
+        "Gold and silver zari work"
+    ],
+    "market_appeal": "High",
+    "cultural_significance": "Part of wedding traditions across India",
+    "fusion_potential": "Modern silhouettes with traditional motifs",
+    "authenticity_confidence": 92
+}

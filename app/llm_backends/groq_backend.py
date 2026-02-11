@@ -27,16 +27,20 @@ class GroqBackend(LLMBackend):
         self.model_name = os.getenv("GROQ_MODEL") or "llama-3.3-70b-versatile"  # Capable default
         self.client = None
         
+        logger.info(f"GroqBackend initializing... API key present: {bool(self.api_key)}")
+        
         if self.api_key:
             try:
+                logger.info("Attempting to import Groq SDK...")
                 from groq import Groq
+                logger.info("Groq SDK imported successfully, creating client...")
                 self.client = Groq(api_key=self.api_key)
-                logger.info(f"GroqBackend initialized with model: {self.model_name}")
+                logger.info(f"✓ GroqBackend initialized successfully with model: {self.model_name}")
             except Exception as e:
-                logger.warning(f"GroqBackend init failed: {e}")
+                logger.error(f"✗ GroqBackend init failed: {e}", exc_info=True)
                 self.client = None
         else:
-            logger.warning("GroqBackend: No API key provided")
+            logger.warning("✗ GroqBackend: No API key provided (GROQ_API_KEY not set)")
     
     def generate(
         self,

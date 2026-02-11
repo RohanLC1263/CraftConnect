@@ -26,7 +26,12 @@ class KnowledgeLoader:
         Returns a list of chunk dictionaries ready for vector store ingestion.
         """
         if not self.db_path.exists():
-            raise FileNotFoundError(f"Knowledge base not found at {self.db_path}")
+            # Issue 21: Clear actionable error message
+            raise FileNotFoundError(
+                f"Knowledge base not found at {self.db_path}. "
+                f"Please ensure '{self.db_path.name}' is deployed to the knowledge directory. "
+                f"RAG functionality will not work without this file."
+            )
 
         try:
             with open(self.db_path, 'r', encoding='utf-8') as f:

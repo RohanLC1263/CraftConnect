@@ -112,30 +112,41 @@ def analyze_craft_image(image_path: str) -> Dict[str, Any]:
         # if no fallback file, use filename heuristics
         return _heuristic_from_filename(image_path)
 
-    # 2) live Gemini Vision (best-effort)
+    # 2) live Gemini Vision (Issue 35, 59: Use proper SDK pattern)
     try:
-        # configure genai if not already
-        if not genai._client and GEMINI_API_KEY:
-            genai.configure(api_key=GEMINI_API_KEY)  # type: ignore
-        # NOTE: below is a template usage — replace model/fields as per Gemini Vision SDK
+        # Issue 35: Use GenerativeModel.generate_content instead of genai.predict
+        if not GEMINI_API_KEY:
+            logger.warning("No GEMINI_API_KEY, falling back to heuristics")
+            return _heuristic_from_filename(image_path)
+        
+        genai.configure(api_key=GEMINI_API_KEY)
+        model = genai.GenerativeModel("gemini-1.5-flash")
+        
+        # Load image and convert to PIL Image for SDK
+        from PIL import Image as PILImage
+        import io
+        
+        img = PILImage.open(image_path)
+        if img.mode != "RGB":
+            img = img.convert("RGB")
+        
         prompt = (
             "Analyze this image of a craft. Return JSON with keys: craft_type, craft_name, "
             "materials (list), techniques (list), region (string), unique_features (list)."
         )
-        # The actual API call depends on the installed genai SDK for Vision.
-        # Here is an illustrative call pattern; adjust to current SDK in your environment.
-        resp = genai.predict(  # type: ignore
-            model="vision-alpha",  # placeholder model name
-            input={"image": str(Path(image_path).absolute()), "instructions": prompt},
-        )
-        # attempt to parse JSON from response text
-        text = ""
-        if isinstance(resp, dict):
-            text = str(resp.get("content") or resp.get("output") or "")
-        else:
-            text = str(resp)
+        
+        # Issue 35: Use proper multimodal generate_content
+        response = model.generate_content([prompt, img])
+        text = response.text
+        
         # Try to parse JSON block
         try:
+            # Strip markdown code blocks if present
+            if "```" in text:
+                import re
+                json_match = re.search(r'```(?:json)?\s*(.*?)```', text, re.DOTALL)
+                if json_match:
+                    text = json_match.group(1).strip()
             parsed = json.loads(text)
             return {
                 "craft_type": parsed.get("craft_type", ""),

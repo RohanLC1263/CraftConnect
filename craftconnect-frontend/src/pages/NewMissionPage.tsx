@@ -1,31 +1,27 @@
 import { useState } from "react"
-import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
+import { useTranslation } from "react-i18next"
 import { PageContainer } from "@/components/page-container"
-import { UploadArea } from "@/components/upload-area"
+import { EmptyEasel } from "@/components/chapters/empty-easel"
+
+import { apiFetch } from "@/lib/api"
 
 export default function NewMissionPage() {
-    const { t } = useTranslation()
     const navigate = useNavigate()
     const [error, setError] = useState<string>("")
-    const [selectedFile, setSelectedFile] = useState<File | null>(null)
+    const [isUploading, setIsUploading] = useState(false)
 
-    const handleFileSelect = (file: File) => {
-        setSelectedFile(file)
+    const { t } = useTranslation()
+
+    const handleUpload = async (file: File) => {
+        setIsUploading(true)
         setError("")
-    }
-
-    const handleSubmit = async () => {
-        if (!selectedFile) {
-            setError("Please select a file first")
-            return
-        }
 
         try {
             const formData = new FormData()
-            formData.append("file", selectedFile)
+            formData.append("file", file)
 
-            const res = await fetch("/api/mission", {
+            const res = await apiFetch("/api/mission", {
                 method: "POST",
                 body: formData,
             })
@@ -33,28 +29,40 @@ export default function NewMissionPage() {
             if (!res.ok) throw new Error("Upload failed")
 
             const data = await res.json()
-            navigate(`/mission/${data.mission_id}`)
+            // Navigate to Studio with the new mission ID
+            navigate(`/studio/${data.mission_id}`)
         } catch (err) {
             console.error(err)
-            setError("Failed to start mission. Ensure backend is running.")
+            setError(t("studio.new.error"))
+            setIsUploading(false)
         }
     }
 
     return (
-        <PageContainer>
-            <div className="max-w-2xl mx-auto py-10 space-y-8">
-                <div className="text-center space-y-2">
-                    <h1 className="text-3xl font-bold text-[#8B4513]">{t("upload.title")}</h1>
-                    <p className="text-gray-600">Supports JPG, PNG (Max 10MB)</p>
-                </div>
+        <PageContainer className="pt-0">
+            {/* We use EmptyEasel directly as the page content */}
+            <div className="flex flex-col items-center justify-start">
+                <EmptyEasel
+                    onImageUpload={handleUpload}
+                    initialImage={undefined} // Explicitly generic mode
+                />
 
-                <div className="bg-white p-6 rounded-2xl shadow-sm">
-                    <UploadArea
-                        onFileSelect={handleFileSelect}
-                        onSubmit={handleSubmit}
-                        error={error}
-                    />
-                </div>
+                {/* Error Toast/Message */}
+                {error && (
+                    <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-red-50 text-red-800 px-6 py-3 rounded-full shadow-lg animate-fade-up">
+                        {error}
+                    </div>
+                )}
+
+                {/* Loading State Overlay */}
+                {isUploading && (
+                    <div className="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex items-center justify-center">
+                        <div className="text-center space-y-4 animate-pulse">
+                            <div className="text-terracotta text-xl font-serif">{t("studio.new.initiating")}</div>
+                            <div className="w-12 h-12 border-4 border-terracotta border-t-transparent rounded-full animate-spin mx-auto" />
+                        </div>
+                    </div>
+                )}
             </div>
         </PageContainer>
     )

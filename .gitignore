@@ -26,6 +26,10 @@ share/python-wheels/
 *.egg
 MANIFEST
 
+# Frontend exception: allow shadcn-style src/lib utilities
+!craftconnect-frontend/src/lib/
+!craftconnect-frontend/src/lib/**
+
 # PyInstaller
 #  Usually these files are written by a python script from a template
 #  before PyInstaller builds the exe, so as to inject date/other infos into it.
@@ -60,6 +64,7 @@ cover/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
+*.db
 
 # Flask stuff:
 instance/
@@ -103,6 +108,7 @@ celerybeat.pid
 
 # Environments
 .env
+.env.*
 .venv
 env/
 venv/
@@ -152,3 +158,6 @@ logs/
 *.zip
 *.pt
 gcloud_service_account.json
+
+# Interview audio recordings (artisan answers should not be committed)
+audio/answers/

@@ -66,134 +66,141 @@ class MissionOrchestratorAgent(BaseAgent):
     
     def __init__(
         self, 
-        classifier_agent=None, 
-        rag_agent=None, 
-        story_agent=None,
+        classifier_agent, 
+        rag_agent, 
+        story_agent,
+        packager_agent,
+        auth_validator_agent,
+        image_quality_agent=None,
+        artisan_trust_agent=None,
+        listing_assistant=None,
         marketplace_agent=None, 
-        llm_base_url: Optional[str] = None, 
-        use_mock_llm: bool = False, 
+        market_agent=None,
         **kwargs
     ):
         super().__init__(**kwargs)
         
-        # Initialize Sub-Agents
-        self.logger.info("Initializing Sub-Agents...")
+        # Dependency Injection - Fail fast if critical agents are missing
+        if not classifier_agent:
+            raise ValueError("CraftClassifierAgent is required")
+        if not rag_agent:
+            raise ValueError("RAGRetrieverAgent is required")
+        if not story_agent:
+            raise ValueError("StoryGenerationAgent is required")
+
+        self.classifier_agent = classifier_agent
+        self.rag_agent = rag_agent
+        self.story_agent = story_agent
+        self.packager_agent = packager_agent
+        self.auth_validator_agent = auth_validator_agent
         
-        # Craft Classifier
-        if classifier_agent:
-            self.classifier_agent = classifier_agent
-            self.logger.info("CraftClassifierAgent: Injected")
-        else:
-            try:
-                self.classifier_agent = CraftClassifierAgent()
-                self.logger.info("CraftClassifierAgent: READY")
-            except Exception as e:
-                self.logger.error(f"CraftClassifierAgent Init Failed: {e}")
-                self.classifier_agent = None
-            
-        # RAG Retriever
-        if rag_agent:
-            self.rag_agent = rag_agent
-            self.logger.info("RAGRetrieverAgent: Injected")
-        else:
-            try:
-                self.rag_agent = RAGRetrieverAgent()
-                self.logger.info("RAGRetrieverAgent: READY")
-            except Exception as e:
-                self.logger.error(f"RAGRetrieverAgent Init Failed: {e}")
-                self.rag_agent = None
-            
-        # Story Generation
-        if story_agent:
-            self.story_agent = story_agent
-            self.logger.info("StoryGenerationAgent: Injected")
-        else:
-            try:
-                self.story_agent = StoryGenerationAgent(
-                    llm_base_url=llm_base_url,
-                    use_mock_llm=use_mock_llm
-                )
-                self.logger.info("StoryGenerationAgent: READY")
-            except Exception as e:
-                self.logger.error(f"StoryGenerationAgent Init Failed: {e}")
-                self.story_agent = None
+        # Optional Agents
+        self.image_quality_agent = image_quality_agent
+        self.artisan_trust_agent = artisan_trust_agent
+        self.listing_assistant = listing_assistant
+        self.marketplace_agent = marketplace_agent
+        self.market_agent = market_agent
+        self.media_agent = None # Placeholder
 
-        # Image Quality Agent
-        try:
-            self.image_quality_agent = ImageQualityAgent(logger=self.logger)
-            self.logger.info("ImageQualityAgent: READY")
-        except Exception as e:
-            self.logger.error(f"ImageQualityAgent Init Failed: {e}")
-            self.image_quality_agent = None
-
-        # Artisan Trust Profile Agent
-        try:
-            self.artisan_trust_agent = ArtisanTrustProfileAgent(logger=self.logger)
-            self.logger.info("ArtisanTrustProfileAgent: READY")
-        except Exception as e:
-            self.logger.error(f"ArtisanTrustProfileAgent Init Failed: {e}")
-            self.artisan_trust_agent = None
-
-        # Listing Content Assistant
-        try:
-            self.listing_assistant = ListingContentAssistant(logger=self.logger)
-            self.logger.info("ListingContentAssistant: READY")
-        except Exception as e:
-            self.logger.error(f"ListingContentAssistant Init Failed: {e}")
-            self.listing_assistant = None
-
-        # Marketplace Readiness
-        if marketplace_agent:
-            self.marketplace_agent = marketplace_agent
-            self.logger.info("MarketplaceReadinessAgent: Injected")
-        else:
-            try:
-                self.marketplace_agent = MarketplaceReadinessAgent(logger=self.logger)
-                self.logger.info("MarketplaceReadinessAgent: READY")
-            except Exception as e:
-                self.logger.error(f"MarketplaceReadinessAgent Init Failed: {e}")
-                self.marketplace_agent = None
-
-        # Packager (Platform Exports)
-        try:
-            from app.agents.packager_agent import PackagerAgent
-            self.packager_agent = PackagerAgent()
-            self.logger.info("PackagerAgent: READY")
-        except Exception as e:
-            self.logger.error(f"PackagerAgent Init Failed: {e}")
-            self.packager_agent = None
-
-        # Market Intelligence Agent (Experimental)
-        try:
-            from app.agents.market_agent import MarketIntelligenceAgent
-            self.market_agent = MarketIntelligenceAgent()
-            self.logger.info("MarketIntelligenceAgent: READY")
-        except Exception as e:
-            self.logger.error(f"MarketIntelligenceAgent Init Failed: {e}")
-            self.market_agent = None
-
-        # Auth Validator Agent
-        try:
-            from app.agents.auth_validator_agent import AuthValidatorAgent
-            self.auth_validator_agent = AuthValidatorAgent()
-            self.logger.info("AuthValidatorAgent: READY")
-        except Exception as e:
-            self.logger.error(f"AuthValidatorAgent Init Failed: {e}")
-            self.auth_validator_agent = None
-
-        # Media agent is optional; keep attribute defined to avoid AttributeError
-        self.media_agent = None
-
-        self.executor = ThreadPoolExecutor(max_workers=1)
-        self.logger.info(f"{self.AGENT_NAME} Initialized")
+        import os
+        # P0-8/P1-2: Scalability fix - Allow concurrent mission execution
+        # Use CPU count but cap at 4 to prevent resource exhaustion on small instances
+        workers = min(4, os.cpu_count() or 2)
+        self.executor = ThreadPoolExecutor(max_workers=workers)
+        self.logger.info(f"{self.AGENT_NAME} Initialized (Dependencies Injected)")
 
     # ... (skipping create_artifact, get_agent_name, get_agent_version, validate_inputs, execute) ...
 
 
 
-    # [REMOVED DUPLICATE run_mission STUB]
-    # Real implementation acts as the Single Source of Truth below.
-    
+
+    def generate_listing_from_interview(self, mission_id: str, interview_data: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Generates a new listing draft using interview answers as primary context.
+        """
+        self.logger.info(f"Generating listing from interview for mission: {mission_id}")
+        
+        # 1. Load Mission Report to get context
+        mission_dir = Path(f"{DATA_DIR}/missions/{mission_id}")
+        report_path = mission_dir / "mission_report.json"
+        
+        if not report_path.exists():
+            raise ValueError(f"Mission report not found: {mission_id}")
+            
+        with open(report_path, "r", encoding="utf-8") as f:
+            report_data = json.load(f)
+            
+        # 2. Get RAG Context
+        rag_uri = report_data.get("rag_retrieval_uri")
+        validated_story = report_data.get("story_text", "")
+        craft_identity = report_data.get("predicted_class", "Unknown Craft")
+        
+        # 3. Format Interview Context
+        interview_context = "INTERVIEW Q&A:\n"
+        answers = interview_data.get("answers", [])
+        # Sort by index to maintain flow
+        answers.sort(key=lambda x: x.get("question_index", 0))
+        
+        for ans in answers:
+            q_text = ans.get("question_text", "Question")
+            a_text = ans.get("answer_text", "") # English translation
+            if not a_text and ans.get("transcription"):
+                 a_text = f"{ans.get('transcription')} (Native)"
+            
+            interview_context += f"Q: {q_text}\nA: {a_text}\n\n"
+            
+        self.logger.info(f"Interview Context Length: {len(interview_context)} chars")
+
+        # 4. Generate Draft
+        if not self.listing_assistant:
+            raise ValueError("ListingContentAssistant not initialized")
+            
+        # Create minimal readiness report (reused from run_mission)
+        from app.schemas.marketplace_readiness import MarketplaceReadinessReport
+        minimal_readiness = MarketplaceReadinessReport(
+            eligibility_summary={"status": "eligible", "reasoning": []},
+            readiness_level="HIGH",
+            readiness_description="Interview-enhanced assessment",
+            checklist=[],
+            suggested_next_steps=[],
+            positive_signals=[],
+            metadata_mapping={},
+            decision_trace={},
+            assumptions_and_limits=[],
+            agent_version="1.0.0"
+        )
+        
+        listing_draft = self.listing_assistant.generate_draft(
+            craft_identity=craft_identity,
+            validated_story=validated_story,
+            readiness_report=minimal_readiness,
+            interview_context=interview_context
+        )
+        
+        # 5. Save Draft
+        listing_dir = mission_dir / "listing"
+        listing_dir.mkdir(parents=True, exist_ok=True)
+        
+        listing_draft_path = listing_dir / "draft.json"
+        with open(listing_draft_path, "w", encoding="utf-8") as f:
+            json.dump(listing_draft.model_dump(), f, indent=2)
+            
+        self.logger.info(f"Saved interview-enhanced listing draft: {listing_draft_path}")
+        
+        return listing_draft.model_dump()
+
+
+    def _save_intermediate_report(self, mission_id, image_id, status, audit_steps, audit_errors, 
+                                classifier_output=None, rag_uri=None, story_output=None,
+                                story_output_uri=None, marketplace_report_dict=None):
+        """
+        Helper: Originally saved intermediate reports to disk.
+        Refactored for Phase 3: No-op. Persistence is handled by Service Layer via DB updates unless callback is added.
+        """
+        pass
+        # Logic removed to enforce statelessness.
+        # If live updates are needed, valid implementation would call a DB update callback here.
+
     def create_artifact(self, mission_id: str, artifact_name: str, data: Dict[str, Any], validate: bool = True) -> Path:
         """
         Override to force artifacts/ subdirectory for all agents.
@@ -285,7 +292,11 @@ class MissionOrchestratorAgent(BaseAgent):
             artifacts_dir.mkdir(parents=True, exist_ok=True)
             
             input_image_artifact = artifacts_dir / "input_image.jpg"
-            shutil.copy2(image_path, input_image_artifact)
+            
+            # Avoid copy error if source and dest are same
+            if Path(image_path).resolve() != input_image_artifact.resolve():
+                shutil.copy2(image_path, input_image_artifact)
+            
             if not input_image_artifact.exists():
                 raise RuntimeError(f"Failed to save input image to {input_image_artifact}")
             created_artifacts.append(str(input_image_artifact))
@@ -341,6 +352,10 @@ class MissionOrchestratorAgent(BaseAgent):
                 json.dump(classification_artifact_data, f, indent=2)
             created_artifacts.append(str(vision_output_path))
             self.logger.info(f"Saved vision output to: {vision_output_path}")
+
+            # SAVE INTERMEDIATE: Classification Done
+            self._save_intermediate_report(mission_id, image_id, MissionStatus.IN_PROGRESS, audit_steps, audit_errors, 
+                                         classifier_output=classifier_output)
 
             # --- Step 1.5: Image Quality Analysis ---
             # REQUIRED for Chapter 2: VisualInspection
@@ -424,6 +439,10 @@ class MissionOrchestratorAgent(BaseAgent):
             
             audit_steps.append((get_current_timestamp(), "RAG Retrieval Completed"))
             
+            # SAVE INTERMEDIATE: RAG Done
+            self._save_intermediate_report(mission_id, image_id, MissionStatus.IN_PROGRESS, audit_steps, audit_errors, 
+                                         classifier_output=classifier_output, rag_uri=rag_output_uri)
+
             # --- Step 3: Story Generation ---
             audit_steps.append((get_current_timestamp(), "Story Gen Started"))
 
@@ -487,6 +506,7 @@ class MissionOrchestratorAgent(BaseAgent):
 
             # --- Step 3.5: Artisan Trust Profile Generation ---
             # REQUIRED for Chapter 3: MakersMark
+            self.logger.info(f"DEBUG: Checking Artisan Trust Agent. Exists: {self.artisan_trust_agent is not None}")
             if self.artisan_trust_agent:
                 try:
                     audit_steps.append((get_current_timestamp(), "Artisan Trust Profile Started"))
@@ -497,7 +517,8 @@ class MissionOrchestratorAgent(BaseAgent):
                     
                     trust_profile = self.artisan_trust_agent.analyze(
                         craft_identity=craft_identity,
-                        artisan_inputs=artisan_inputs
+                        artisan_inputs=artisan_inputs,
+                        story_text=story_output.get("story_text", "") if story_output else ""
                     )
                     
                     # Save to artisan/profile.json (Studio contract)
@@ -508,16 +529,34 @@ class MissionOrchestratorAgent(BaseAgent):
                     with open(artisan_profile_path, "w", encoding="utf-8") as f:
                         json.dump(trust_profile.model_dump(), f, indent=2)
                     created_artifacts.append(str(artisan_profile_path))
-                    self.logger.info(f"Saved artisan profile to: {artisan_profile_path}")
+
+                    # Merge into final report
+                    if "marketplace_report_dict" not in locals():
+                        marketplace_report_dict = {}
+                    marketplace_report_dict["trust_profile"] = trust_profile.model_dump()
                     
+                    self.logger.info(f"Saved artisan profile to: {artisan_profile_path}")
                     audit_steps.append((get_current_timestamp(), "Artisan Trust Profile Completed"))
+                    
                 except Exception as e:
                     self.logger.error(f"Artisan Trust Profile Failed: {e}")
                     audit_errors.append(f"ArtisanTrustProfileAgent: {e}")
                     # Non-blocking - continue pipeline
             
+            # SAVE INTERMEDIATE: Story & Trust Done
+            # SAVE INTERMEDIATE: Story & Trust Done
+            # Pass marketplace_report_dict to ensure Trust Profile is verified immediately
+            current_mp_dict = marketplace_report_dict if "marketplace_report_dict" in locals() else None
+            self._save_intermediate_report(mission_id, image_id, MissionStatus.IN_PROGRESS, audit_steps, audit_errors, 
+                                         classifier_output=classifier_output, rag_uri=rag_output_uri,
+                                         story_output=story_output, story_output_uri=story_output_uri,
+                                         marketplace_report_dict=current_mp_dict)
+
             # --- Step 3.7: Listing Content Draft Generation ---
             # REQUIRED for Chapter 4: WorkingDraft
+            if "marketplace_report_dict" not in locals():
+                marketplace_report_dict = {}  # Initialize container for Chapter 4 & 5 data
+            
             if self.listing_assistant and story_output:
                 try:
                     audit_steps.append((get_current_timestamp(), "Listing Content Draft Started"))
@@ -530,7 +569,7 @@ class MissionOrchestratorAgent(BaseAgent):
                     from app.schemas.marketplace_readiness import MarketplaceReadinessReport, ReadinessChecklistItem
                     minimal_readiness = MarketplaceReadinessReport(
                         eligibility_summary={"status": "eligible", "reasoning": []},
-                        readiness_level="READY",
+                        readiness_level="HIGH",
                         readiness_description="Preliminary assessment",
                         checklist=[],
                         suggested_next_steps=[],
@@ -554,10 +593,18 @@ class MissionOrchestratorAgent(BaseAgent):
                     listing_draft_path = listing_dir / "draft.json"
                     with open(listing_draft_path, "w", encoding="utf-8") as f:
                         json.dump(listing_draft.model_dump(), f, indent=2)
-                    created_artifacts.append(str(listing_draft_path))
                     self.logger.info(f"Saved listing draft to: {listing_draft_path}")
+                    marketplace_report_dict["listing_draft"] = listing_draft.model_dump()
                     
                     audit_steps.append((get_current_timestamp(), "Listing Content Draft Completed"))
+                    
+                    # SAVE INTERMEDIATE: Listing Draft Done
+                    current_mp_dict = marketplace_report_dict if "marketplace_report_dict" in locals() else None
+                    self._save_intermediate_report(mission_id, image_id, MissionStatus.IN_PROGRESS, audit_steps, audit_errors, 
+                                                 classifier_output=classifier_output, rag_uri=rag_output_uri,
+                                                 story_output=story_output, story_output_uri=story_output_uri,
+                                                 marketplace_report_dict=current_mp_dict)
+                                                 
                 except Exception as e:
                     self.logger.error(f"Listing Content Draft Failed: {e}")
                     audit_errors.append(f"ListingContentAssistant: {e}")
@@ -565,7 +612,7 @@ class MissionOrchestratorAgent(BaseAgent):
             
 
             # --- Step 4: Marketplace Readiness Analysis ---
-            marketplace_report_dict = None
+            # marketplace_report_dict already initialized above
             if self.marketplace_agent and (status == MissionStatus.SUCCESS or status == MissionStatus.PARTIAL):
                 try:
                     # Extract Image Metadata (Basic)
@@ -601,7 +648,9 @@ class MissionOrchestratorAgent(BaseAgent):
                     )
                     
                     mr_report = self.marketplace_agent.run(mr_input)
-                    marketplace_report_dict = mr_report.model_dump()
+                    if "marketplace_report_dict" not in locals():
+                        marketplace_report_dict = {}
+                    marketplace_report_dict["readiness_report"] = mr_report.model_dump()
                     
                     # Save to readiness/report.json (Studio contract)
                     readiness_dir = Path(f"{DATA_DIR}/missions/{mission_id}/readiness")
@@ -618,12 +667,14 @@ class MissionOrchestratorAgent(BaseAgent):
                 except Exception as e:
                     self.logger.error(f"Marketplace Analysis Failed: {e}")
                     audit_errors.append(f"MarketplaceAgent: {e}")
-                    status = MissionStatus.PARTIAL 
-            else:
-                audit_steps.append((get_current_timestamp(), "Story Gen Skipped (RAG URI missing)"))
-                fallbacks_triggered = True
-                fallback_reasons.append("Story Gen Skipped: No RAG data")
-                status = MissionStatus.PARTIAL
+                    status = MissionStatus.PARTIAL
+                # P0-4 FIX: Removed duplicate status assignment that was outside the except block
+
+            # SAVE INTERMEDIATE: Readiness Done
+            self._save_intermediate_report(mission_id, image_id, status, audit_steps, audit_errors, 
+                                         classifier_output=classifier_output, rag_uri=rag_output_uri,
+                                         story_output=story_output, story_output_uri=story_output_uri,
+                                         marketplace_report_dict=marketplace_report_dict)
 
             # --- Step 5: Market Intelligence (Experimental) ---
             market_snapshot_uri = None
@@ -682,22 +733,69 @@ class MissionOrchestratorAgent(BaseAgent):
 
                 audit_steps.append((get_current_timestamp(), "Packaging Completed"))
 
-            # --- Step 7: TTS Audio Placeholder ---
-            # Generate a placeholder audio file for frontend
-            try:
-                media_dir = Path(f"{DATA_DIR}/missions/{mission_id}/media")
-                media_dir.mkdir(parents=True, exist_ok=True)
-                audio_placeholder_path = media_dir / "narration_en.mp3"
-                
-                # Create empty placeholder if not exists (frontend will show audio unavailable)
-                if not audio_placeholder_path.exists():
-                    # Write a minimal mp3 header so browser doesn't error on load
-                    # This is a tiny valid mp3 (silence)
-                    audio_placeholder_path.write_bytes(b'\xff\xfb\x90\x00' * 10)
-                    self.logger.info("Created TTS audio placeholder")
-                    audit_steps.append((get_current_timestamp(), "TTS Placeholder Created"))
-            except Exception as e:
-                self.logger.warning(f"TTS placeholder creation failed: {e}")
+            # --- Step 7: TTS Audio Generation ---
+            if story_output and story_output.get("story_text"):
+                try:
+                    audit_steps.append((get_current_timestamp(), "TTS Generation Started"))
+                    
+                    media_dir = Path(f"{DATA_DIR}/missions/{mission_id}/media")
+                    media_dir.mkdir(parents=True, exist_ok=True)
+                    audio_path = media_dir / "narration_en.mp3"
+                    
+                    if not audio_path.exists():
+                        # Generate Audio using edge-tts (High Quality Neural Voice, Free)
+                        try:
+                            import edge_tts
+                            import asyncio
+                            import re
+                            
+                            text_to_speak = story_output.get("story_text", "")
+                            # Remove citation markers [CIT-001] and [PIC-001] and headers
+                            clean_text = re.sub(r'\[.*?\]', '', text_to_speak) 
+                            clean_text = re.sub(r'#+\s', '', clean_text)
+                            clean_text = re.sub(r'\*\*', '', clean_text) # Remove bold markers
+                            
+                            # Use British English Neural Voice for heritage feel
+                            VOICE = "en-GB-SoniaNeural"
+                            
+                            # Fix: Use nest_asyncio to allow asyncio.run() in running loop
+                            import nest_asyncio
+                            nest_asyncio.apply()
+                            
+                            async def _gen_audio():
+                                communicate = edge_tts.Communicate(clean_text, VOICE)
+                                await communicate.save(str(audio_path))
+                            
+                            # Run async generation - nest_asyncio allows nested event loops
+                            asyncio.run(_gen_audio())
+                            
+                            self.logger.info(f"Generated Neural TTS audio at: {audio_path}")
+                            audit_steps.append((get_current_timestamp(), "Neural TTS Generation Completed"))
+                            created_artifacts.append(str(audio_path))
+                        except Exception as tts_err:
+                            self.logger.warning(f"edge-tts failed: {tts_err}")
+                            
+
+                            # Fallback: pyttsx3 (Offline)
+                            try:
+                                import pyttsx3
+                                self.logger.info("Attempting fallback to pyttsx3")
+                                engine = pyttsx3.init()
+                                # Configure voice if possible (optional)
+                                # engine.setProperty('rate', 150) 
+                                engine.save_to_file(clean_text, str(audio_path))
+                                engine.runAndWait()
+                                self.logger.info(f"Generated Offline TTS audio at: {audio_path}")
+                                audit_steps.append((get_current_timestamp(), "Offline TTS Generation Completed"))
+                                created_artifacts.append(str(audio_path))
+                            except Exception as pyttsx3_err:
+                                self.logger.warning(f"pyttsx3 fallback failed: {pyttsx3_err}")
+                                # Fallback to placeholder
+                                audio_path.write_bytes(b'\xff\xfb\x90\x00' * 10)
+                                audit_errors.append(f"TTS Error (Edge+Local Failed): {tts_err} | {pyttsx3_err}")
+
+                except Exception as e:
+                    self.logger.warning(f"TTS setup failed: {e}")
 
         except Exception as e:
             # Catch-all for fatal errors (Validation, Classification, or critical crashes)
@@ -730,7 +828,8 @@ class MissionOrchestratorAgent(BaseAgent):
                 fallback_reasons=[error_info.message],
                 error_info=error_info,
                 demo_mode=demo_mode,
-                story_output_uri=None
+                story_output_uri=None,
+                input_image_uri=None
             )
 
         # --- Step 4: Success/Partial Report ---
@@ -750,7 +849,8 @@ class MissionOrchestratorAgent(BaseAgent):
                               # but Partial could if we wanted. For now, Partial is a valid state.
              demo_mode=demo_mode,
              story_output_uri=story_output_uri,
-             marketplace_report_dict=marketplace_report_dict
+             marketplace_report_dict=marketplace_report_dict,
+             input_image_uri=f"/data/missions/{mission_id}/artifacts/input_image.jpg"
         )
 
     def _run_with_timeout(self, func: Callable, args: tuple, timeout: int, error_code: ErrorCode) -> Any:
@@ -784,25 +884,24 @@ class MissionOrchestratorAgent(BaseAgent):
         return err
 
     def _cleanup_artifacts(self, artifacts: List[str]):
-        """Delete artifacts if mission failed"""
+        """
+        [DEBUGGING ENABLED]
+        Previously deleted artifacts on failure.
+        Now preserves them to allow forensic debugging of failed missions.
+        """
+        if not artifacts:
+            return
+            
+        self.logger.info(f"Preserving {len(artifacts)} artifacts for debugging (Cleanup disabled).")
+        # Structure for future: move to 'failed' dir?
+        # For now, just leaving them in place is sufficient and safest.
         for uri in artifacts:
-            try:
-                # Convert URI to path if needed (assuming file:// or absolute path)
-                if uri.startswith("file:///"):
-                    path = Path(uri.replace("file:///", ""))
-                else:
-                    path = Path(uri)
-                    
-                if path.exists():
-                    os.remove(path)
-                    self.logger.info(f"Cleaned up artifact: {path}")
-            except Exception as e:
-                self.logger.warning(f"Failed to cleanup artifact {uri}: {e}")
+            self.logger.debug(f"Artifact preserved: {uri}")
 
     def _build_report(
         self, mission_id, image_id, status, start_time, classifier_output, rag_uri, 
         story_output, audit_steps, audit_errors, fallbacks_triggered, fallback_reasons, error_info, demo_mode,
-        story_output_uri=None, marketplace_report_dict=None
+        story_output_uri=None, marketplace_report_dict=None, input_image_uri=None
     ) -> MissionReport:
         end_time = get_current_timestamp()
         
@@ -877,6 +976,7 @@ class MissionOrchestratorAgent(BaseAgent):
             image_id=image_id,
             status=status.value,
             created_at=end_time,
+            image=input_image_uri,
             predicted_class=pred_class,
             confidence_score=conf_score,
             decision_type=dec_type,

@@ -1,0 +1,26 @@
+{
+    "craft_type": "Rajasthani Pottery",
+    "craft_name": "Blue Pottery of Jaipur",
+    "materials": [
+        "Quartz Stone",
+        "Ground Glass",
+        "Multani Mitti",
+        "Natural Dyes"
+    ],
+    "techniques": [
+        "Hand Molding",
+        "Persian Blue Glazing",
+        "Kiln Firing"
+    ],
+    "region": "Jaipur, Rajasthan",
+    "quality_level": "premium",
+    "unique_features": [
+        "Distinctive Persian blue color",
+        "No clay used",
+        "Transparent glaze finish"
+    ],
+    "market_appeal": "High",
+    "cultural_significance": "Brought to India by Mughal artisans",
+    "fusion_potential": "Contemporary home decor",
+    "authenticity_confidence": 88
+}

@@ -1,6 +1,6 @@
 "use client"
 
-import type { MakersMarkProps, ProfileSection } from '@/types/makers-mark';
+import type { MakersMarkProps, MarketplaceFlag, ProfileSection } from '@/types/makers-mark';
 import { StateIndicator } from '@/components/state-indicator';
 import { ConversationalInput } from '@/components/ui/conversational-input';
 import { TrustBadge } from '@/components/ui/trust-badge';
@@ -92,7 +92,7 @@ function PositiveSignals({ signals }: { signals: string[] }) {
     );
 }
 
-function MarketplaceAdvisories({ flags }: { flags: any[] }) {
+function MarketplaceAdvisories({ flags }: { flags: MarketplaceFlag[] }) {
     if (flags.length === 0) return null;
 
     return (
@@ -127,7 +127,7 @@ export function MakersMark({
     // (when artisan has provided some input)
     const hasAnyInput = trustData.profile_sections.some(s => s.content);
     const currentState = hasAnyInput ? 'REVIEWED_DRAFT' : 'WORKING_DRAFT';
-    const spacingClass = hasAnyInput ? 'gap-editorial-generous' : 'gap-editorial-massive';
+    const spacingClass = hasAnyInput ? 'space-y-editorial-generous' : 'space-y-editorial-massive';
 
     return (
         <div className={`min-h-screen bg-canvas ${className}`}>
@@ -137,7 +137,7 @@ export function MakersMark({
             </div>
 
             {/* Single-Column Narrative Flow */}
-            <div className="max-w-3xl mx-auto p-8 md:p-12 space-y-editorial-massive">
+            <div className={"max-w-3xl mx-auto p-8 md:p-12 space-y-editorial-massive"}>
                 {/* Chapter Title */}
                 <div className="space-y-4 animate-ritual-fade">
                     <h1 className="text-4xl md:text-5xl font-serif font-normal text-midnight-indigo tracking-tight">
@@ -159,11 +159,11 @@ export function MakersMark({
                 <PositiveSignals signals={trustData.positive_signals} />
 
                 {/* Biography Sections */}
-                <div className={`space-y-${spacingClass}`}>
+                <div className={spacingClass}>
                     <h2 className="text-2xl font-serif text-midnight-indigo">
                         Your Biography
                     </h2>
-                    <div className={`space-y-${spacingClass}`}>
+                    <div className={spacingClass}>
                         {trustData.profile_sections.map((section) => (
                             <BiographySection
                                 key={section.id}

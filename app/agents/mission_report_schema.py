@@ -27,8 +27,11 @@ class MissionReport(BaseModel):
     """
     mission_id: str
     image_id: str
-    status: str = Field(..., description="SUCCESS, PARTIAL, or FAILED")
+    status: str = Field(..., description="SUCCESS, PARTIAL, FAILED, CURATED_CATALOG, or WORKING_DRAFT")
     created_at: str
+    
+    # 0. Asset Metadata
+    image: Optional[str] = None  # URL path to input image (e.g. /data/missions/.../input.jpg)
     
     # 1. Classification Output
     predicted_class: str

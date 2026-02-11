@@ -105,7 +105,7 @@ def test_mission_report(mission_id):
             return False
             
         data = res.json()
-        required_keys = ["vision", "story", "auth", "market", "social", "audio", "bundle"]
+        required_keys = ["vision", "story", "auth", "market", "social", "audio", "bundle", "image", "mission_report"]
         missing = [k for k in required_keys if k not in data]
         if missing:
             log(f"Missing keys in report manifest: {missing}", "FAIL")

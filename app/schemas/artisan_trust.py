@@ -18,7 +18,7 @@ class ProfileSection(BaseModel):
     id: str = Field(..., description="Section ID")
     title: str = Field(..., description="Display title")
     content: Optional[str] = Field(None, description="The content text (None if empty/user-required)")
-    source: Literal["user_required", "derived", "static"] = Field(..., description="Where this content comes from")
+    source: Literal["user_required", "derived", "static", "hybrid"] = Field(..., description="Where this content comes from")
     rationale: str = Field(..., description="Why this section is important")
     non_ai_field: bool = Field(False, description="If True, AI generation is strictly forbidden")
 

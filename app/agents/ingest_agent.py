@@ -7,12 +7,11 @@ and computes quality metrics. First agent in the pipeline.
 
 import logging
 import hashlib
+import os
+import shutil
 from typing import Dict, Any, Optional, Tuple
 from pathlib import Path
-from PIL import Image, ExifTags
-from io import BytesIO
-import shutil
-
+# Issue 28: Clean up duplicate imports
 from PIL import Image, ExifTags, ImageEnhance, ImageOps
 
 from app.agents.base_agent import BaseAgent
@@ -22,6 +21,9 @@ from app.agents.schemas import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Issue 27: Use env variable for data directory
+DATA_DIR = os.getenv("CRAFTCONNECT_DATA_DIR", "data")
 
 
 class IngestAgent(BaseAgent):
@@ -246,25 +248,46 @@ class IngestAgent(BaseAgent):
             return None
     
     def _compute_quality_metrics(self, img: Image.Image) -> Dict[str, Any]:
-        """Compute image quality metrics"""
-        import numpy as np
-        from scipy import ndimage
-        
+        """Compute image quality metrics with scipy fallback (Issue 26)"""
         warnings = []
         
         # Convert to grayscale for analysis
         gray = img.convert("L")
-        img_array = np.array(gray)
         
-        # Blur score (Laplacian variance)
-        laplacian_var = ndimage.laplace(img_array).var()
-        blur_score = 1.0 / (1.0 + laplacian_var / 100.0)  # Normalize to 0-1
+        # Issue 26: Try scipy, fallback to PIL-only heuristics
+        try:
+            import numpy as np
+            from scipy import ndimage
+            
+            img_array = np.array(gray)
+            
+            # Blur score (Laplacian variance)
+            laplacian_var = ndimage.laplace(img_array).var()
+            blur_score = 1.0 / (1.0 + laplacian_var / 100.0)
+            
+            # Brightness (mean pixel value)
+            brightness = img_array.mean() / 255.0
+            
+        except ImportError:
+            # Fallback: PIL-only blur/brightness estimation
+            logger.warning("scipy/numpy not available, using PIL-only metrics")
+            
+            # Simple brightness: average of histogram
+            histogram = gray.histogram()
+            total_pixels = sum(histogram)
+            weighted_sum = sum(i * histogram[i] for i in range(256))
+            brightness = (weighted_sum / total_pixels) / 255.0 if total_pixels > 0 else 0.5
+            
+            # Simple blur heuristic: edge detection via ImageFilter
+            from PIL import ImageFilter
+            edges = gray.filter(ImageFilter.FIND_EDGES)
+            edge_hist = edges.histogram()
+            edge_intensity = sum(i * edge_hist[i] for i in range(256)) / sum(edge_hist) if sum(edge_hist) > 0 else 0
+            # Higher edge intensity = sharper image = lower blur score
+            blur_score = 1.0 / (1.0 + edge_intensity / 50.0)
         
         if blur_score > 0.5:
             warnings.append("Image appears blurry")
-        
-        # Brightness (mean pixel value)
-        brightness = img_array.mean() / 255.0
         
         if brightness < 0.3:
             warnings.append("Image is too dark")
@@ -335,12 +358,13 @@ class IngestAgent(BaseAgent):
         return derivatives
 
     def _write_canonical_mission_ingest_web(self, mission_id: str, web_path: Optional[Path]) -> None:
-        """Ensure API-expected thumbnail path exists: data/missions/{mission_id}/ingest/web_optimized.jpg"""
+        """Ensure API-expected thumbnail path exists: {DATA_DIR}/missions/{mission_id}/ingest/web_optimized.jpg"""
         if not web_path:
             return
 
         try:
-            canonical_path = Path("data") / "missions" / mission_id / "ingest" / "web_optimized.jpg"
+            # Issue 27: Use DATA_DIR instead of hardcoded "data"
+            canonical_path = Path(DATA_DIR) / "missions" / mission_id / "ingest" / "web_optimized.jpg"
             canonical_path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(web_path, canonical_path)
         except Exception as e:

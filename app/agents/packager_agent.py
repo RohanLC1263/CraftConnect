@@ -54,7 +54,10 @@ class PackagerAgent(BaseAgent):
     
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.logger.info(f"{self.AGENT_NAME} initialized")
+        # Import internally to avoid circular imports
+        from app.llm_backends import LLMRouter
+        self.llm_router = LLMRouter()
+        self.logger.info(f"{self.AGENT_NAME} initialized with LLM Router")
     
     def get_agent_name(self) -> str:
         return self.AGENT_NAME
@@ -68,10 +71,14 @@ class PackagerAgent(BaseAgent):
         if not is_valid:
             return is_valid, error_msg
         
+        # Issue 16: Remove duplicate check and add file existence validation
         if "heritage_story_uri" not in inputs:
             return False, "Missing required field: heritage_story_uri"
-        if "heritage_story_uri" not in inputs:
-            return False, "Missing required field: heritage_story_uri"
+        
+        # Validate file exists
+        story_uri = inputs["heritage_story_uri"]
+        if story_uri and not Path(story_uri).exists():
+            return False, f"Story file not found: {story_uri}"
         
         return True, None
     
@@ -94,8 +101,21 @@ class PackagerAgent(BaseAgent):
         target_platforms = inputs.get("target_platforms", ["etsy", "instagram", "whatsapp"])
         
         # Load artifacts
-        with open(heritage_story_uri, "r", encoding="utf-8") as f:
-            story_text = f.read()
+        # Issue 15: Handle both JSON (story_output.json) and plain text formats
+        story_text = ""
+        try:
+            with open(heritage_story_uri, "r", encoding="utf-8") as f:
+                content = f.read()
+                # Try parsing as JSON first
+                try:
+                    story_data = json.loads(content)
+                    story_text = story_data.get("story_text", content)
+                except json.JSONDecodeError:
+                    # Fallback to plain text
+                    story_text = content
+        except Exception as e:
+            self.logger.error(f"Failed to load story: {e}")
+            story_text = ""
             
         pricing = {}
         if pricing_uri:
@@ -163,7 +183,7 @@ class PackagerAgent(BaseAgent):
         pricing: Dict[str, Any],
         auth_warning: Optional[str]
     ) -> Dict[str, Any]:
-        """Format content for specific platform"""
+        """Format content for specific platform using LLM where appropriate"""
         
         # Extract title from story (first heading or first sentence)
         title = self._extract_title(story)
@@ -175,6 +195,7 @@ class PackagerAgent(BaseAgent):
         tags = self._generate_tags(story, pricing)
         
         if platform == "etsy":
+            # Etsy is structure-heavy, stick to deterministic truncation or simple cleanup
             return {
                 "title": self._truncate(title, self.PLATFORM_LIMITS["etsy"]["title"]),
                 "description": self._truncate(description, self.PLATFORM_LIMITS["etsy"]["description"]),
@@ -195,39 +216,61 @@ class PackagerAgent(BaseAgent):
             }
         
         elif platform == "instagram":
-            caption = f"{description[:300]}...\n\n"
+            # Use LLM for creative caption
+            prompt = (
+                f"Write an engaging, vibrant Instagram caption for a {title} craft item.\n"
+                f"STORY CONTEXT: {description[:1000]}\n"
+                "GUIDELINES:\n"
+                "- Write a hook-style opening.\n"
+                "- Use 3-5 relevant emojis.\n"
+                "- Include 5-10 specific hashtags.\n"
+                "- Tone: Appreciation of heritage, artisanal skill, and beauty.\n"
+                "- DO NOT include internal citation markers like [MAD-001].\n"
+                "- Keep it under 2000 characters.\n"
+            )
+            
+            caption = self._generate_social_content(prompt, fallback_text=description[:2000])
+            
             if auth_warning:
-                caption += f"{auth_warning}\n\n"
-            
+                caption += f"\n\n{auth_warning}"
+                
             hashtags = ["#" + tag.replace(" ", "") for tag in tags[:self.PLATFORM_LIMITS["instagram"]["hashtags"]]]
-            caption += " ".join(hashtags)
             
-            final_caption = self._truncate(caption, self.PLATFORM_LIMITS["instagram"]["caption"])
+            # If LLM didn't include hashtags (hard to verify robustly here), we rely on its output or append basic ones
+            # For safety, let's append our calculated tags if they seem missing, but LLM usually handles it.
             
             return {
                 "title": "Instagram Caption", 
-                "description": final_caption,
+                "description": caption,
                 "tags": hashtags,
                 "suggested_images": ["web"]
             }
         
         elif platform == "whatsapp":
-            message = f"🎨 *{title}*\n\n{description[:200]}...\n\n"
+             # Use LLM for sharable message
+            price_val = pricing.get('recommended_price', 'Available on Request')
+            currency = pricing.get('currency', 'INR')
             
-            price_val = pricing.get('recommended_price')
-            if price_val:
-                message += f"💰 Price: {pricing.get('currency', 'INR')} {price_val}\n"
-            else:
-                message += "💰 Price: Available on Request\n"
-                
+            prompt = (
+                f"Write a short, shareable WhatsApp message for selling a {title}.\n"
+                f"STORY CONTEXT: {description[:800]}\n"
+                f"PRICE: {currency} {price_val}\n"
+                "GUIDELINES:\n"
+                "- Format it clearly with bullet points or emojis.\n"
+                "- Highlight the 'Handmade' and 'Cultural' aspect.\n"
+                "- End with a Call to Action (DM for details).\n"
+                "- DO NOT include internal citation markers like [MAD-001].\n"
+                "- Keep it under 500 characters.\n"
+            )
+            
+            message = self._generate_social_content(prompt, fallback_text=f"🎨 *{title}*\n\n{description[:200]}...")
+            
             if auth_warning:
                 message += f"\n{auth_warning}"
-            
-            final_message = self._truncate(message, self.PLATFORM_LIMITS["whatsapp"]["message"])
-            
+                
             return {
                 "title": title, 
-                "description": final_message,
+                "description": message,
                 "tags": [],
                 "suggested_images": ["web"]
             }
@@ -240,7 +283,28 @@ class PackagerAgent(BaseAgent):
                 "tags": tags[:10],
                 "suggested_images": ["original"]
             }
-    
+
+    def _generate_social_content(self, prompt: str, fallback_text: str) -> str:
+        """Helper to generate specific content with LLM or fallback"""
+        try:
+            response, backend, _ = self.llm_router.generate_with_fallback(
+                prompt=prompt,
+                max_tokens=600,
+                temperature=0.75
+            )
+            
+            if response["status"] == "SUCCESS":
+                text = response["text"].strip()
+                # Extra safety cleanup for citations
+                import re
+                text = re.sub(r'\[[A-Z]{3,4}-\d+\]', '', text)
+                return text
+            
+        except Exception as e:
+            self.logger.warning(f"Social content generation failed: {e}")
+            
+        return fallback_text
+
     def _extract_title(self, story: str) -> str:
         """Extract title from story"""
         lines = story.split("\n")
@@ -255,16 +319,16 @@ class PackagerAgent(BaseAgent):
     
     def _clean_story(self, story: str) -> str:
         """Clean story for description"""
-        # Remove markdown headers
-        lines = []
-        for line in story.split("\n"):
-            if not line.strip().startswith("#"):
-                # Remove citation markers
-                line = line.replace("[source:", "").replace("]", "")
-                if line.strip():
-                    lines.append(line.strip())
+        import re
+        # Remove markdown headers and citation artifacts
+        clean = re.sub(r'#+\s', '', story) # Remove Headers
+        clean = re.sub(r'\[[A-Z]{3,4}-\d+\]', '', clean) # Remove citations like [MAD-004]
+        clean = re.sub(r'\[source:.*?\]', '', clean, flags=re.IGNORECASE) # Remove legacy [source:...]
         
-        return " ".join(lines)
+        # Collapse multiple spaces/newlines
+        clean = re.sub(r'\n+', '\n', clean).strip()
+        
+        return clean
     
     def _generate_tags(self, story: str, pricing: Dict[str, Any]) -> List[str]:
         """Generate SEO tags"""

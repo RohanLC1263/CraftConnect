@@ -76,14 +76,28 @@ except Exception:
     PYDUB_AVAILABLE = False
 
 # Sentence tokenizer lightweight fallback
+# Issue 48, 58: Don't download at import time, lazy-init instead
 try:
     import nltk  # type: ignore
-    nltk.download("punkt", quiet=True)
     from nltk.tokenize import sent_tokenize  # type: ignore
     SENT_TOKENIZE_AVAILABLE = True
+    _NLTK_PUNKT_DOWNLOADED = False
 except Exception:
+    nltk = None
     sent_tokenize = None
     SENT_TOKENIZE_AVAILABLE = False
+    _NLTK_PUNKT_DOWNLOADED = True  # Don't try to download if nltk missing
+
+def _ensure_nltk_data():
+    """Lazy download nltk punkt data on first use."""
+    global _NLTK_PUNKT_DOWNLOADED
+    if not _NLTK_PUNKT_DOWNLOADED and nltk is not None:
+        try:
+            nltk.download("punkt", quiet=True)
+            nltk.download("punkt_tab", quiet=True)
+        except Exception:
+            pass
+        _NLTK_PUNKT_DOWNLOADED = True
 
 # Crypto optional (not required)
 try:
@@ -153,8 +167,13 @@ def _estimate_seconds_from_text(text: str) -> float:
 def _split_into_segments(text: str, max_words: Optional[int] = None) -> list:
     if not text:
         return []
+    # Issue 48, 58: Lazy-init nltk data
     if SENT_TOKENIZE_AVAILABLE:
-        sentences = sent_tokenize(text)
+        _ensure_nltk_data()
+        try:
+            sentences = sent_tokenize(text)
+        except Exception:
+            sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', text) if s.strip()]
     else:
         sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', text) if s.strip()]
     if not sentences:
@@ -405,11 +424,15 @@ class VoiceSynthesizer:
                 logger.exception("Failed to encrypt output audio")
 
         duration = _estimate_seconds_from_text(text)
+        # Issue 47, 57: Track provider/voice safely to avoid NameError
+        provider_used = "edge_tts" if EDGE_TTS_AVAILABLE else ("google_tts" if self._client else "unknown")
+        voice_used = self._get_edge_voice(lang) if EDGE_TTS_AVAILABLE else (self._choose_voice(lang) if self._client else "unknown")
         entry = {
             "event": "synthesis_success",
             "craft_id": craft_id,
             "lang": lang,
-            "voice": voice_name,
+            "provider": provider_used,
+            "voice": voice_used,
             "file": str(out_file),
             "key": key,
             "duration_est": round(duration, 2),

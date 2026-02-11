@@ -45,12 +45,19 @@ def validate_data_dir(data_dir: str) -> Tuple[bool, str]:
         # Create if missing
         data_path.mkdir(parents=True, exist_ok=True)
         
-        # Check writable
-        test_file = data_path / ".write_test"
+        # Check writable with unique file to avoid concurrency locks
+        import uuid
+        test_file = data_path / f".write_test_{uuid.uuid4().hex}"
         try:
             test_file.write_text("test")
             test_file.unlink()
         except Exception as e:
+            # Try to clean up if write succeeded but unlink failed (though unlikely to catch all)
+            if test_file.exists():
+                try: 
+                    test_file.unlink() 
+                except: 
+                    pass
             return False, f"DATA_DIR not writable: {e}"
         
         return True, f"DATA_DIR validated: {data_dir}"

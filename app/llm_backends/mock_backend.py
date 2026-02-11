@@ -39,8 +39,12 @@ class MockBackend(LLMBackend):
         CRITICAL: Always returns SUCCESS status with llm_backend_used="mock"
         """
         # Extract available source IDs from prompt so citations are always valid
-        # PromptBuilder emits retrieval blocks like: [SOURCE: <SOURCE_ID>] ...
+        # Issue 31: Parse both [SOURCE: ID] and [ID] formats
+        # PromptBuilder emits retrieval blocks like: [ID] (Tier X, ...)
         source_ids = re.findall(r"\[SOURCE:\s*([A-Z0-9_\-]+)\]", prompt)
+        # Also parse [ID] format from retrieval headers
+        header_ids = re.findall(r"^\[([A-Z0-9_\-]+)\]\s*\(", prompt, re.MULTILINE)
+        source_ids = list(set(source_ids + header_ids))
 
         # Extract craft name from prompt (simple heuristic)
         craft_name = "traditional craft"

@@ -18,7 +18,7 @@ interface PlatformContent {
 interface SocialPreviewGridProps {
   contentByPlatform: {
     instagram: PlatformContent
-    etsy: PlatformContent
+    etsy?: PlatformContent
     whatsapp: PlatformContent
   }
   className?: string
@@ -28,19 +28,27 @@ export function SocialPreviewGrid({ contentByPlatform, className }: SocialPrevie
   const [activeTab, setActiveTab] = useState<"instagram" | "etsy" | "whatsapp">("instagram")
   const [copied, setCopied] = useState(false)
 
-  const tabs = [
+  const allTabs = [
     { id: "instagram" as const, label: "Instagram", icon: Instagram },
     { id: "etsy" as const, label: "Etsy", icon: Package },
     { id: "whatsapp" as const, label: "WhatsApp", icon: MessageCircle },
   ]
 
+  // Filter tabs based on available content
+  const tabs = allTabs.filter(tab => contentByPlatform[tab.id])
+
   const handleCopy = () => {
-    navigator.clipboard.writeText(contentByPlatform[activeTab].copyText)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    const content = contentByPlatform[activeTab]
+    if (content) {
+      navigator.clipboard.writeText(content.copyText)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }
   }
 
   const currentContent = contentByPlatform[activeTab]
+
+  if (!currentContent) return null
 
   return (
     <Card className={cn("", className)}>

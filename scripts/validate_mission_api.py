@@ -24,13 +24,14 @@ def run_test(image_path):
 
     # 2. Poll Status
     status = "PENDING"
-    while status not in ["READY_FOR_REVIEW", "FAILED"]:
+    while status not in ["SUCCESS", "PARTIAL", "FAILED", "CURATED_CATALOG"]:
         time.sleep(2)
         try:
             r = requests.get(f"{BASE_URL}/api/mission/{mission_id}/status")
             r.raise_for_status()
             status_data = r.json()
-            status = status_data.get("status")
+            # Backend may return "global_status" in /status endpoint
+            status = status_data.get("global_status", status_data.get("status"))
             print(f"Current Status: {status}")
         except Exception as e:
             print(f"Error polling status: {e}")
@@ -38,21 +39,21 @@ def run_test(image_path):
 
     print(f"Final Status: {status}")
 
-    # 3. Verify Audit Trail artifact locally (since we are on the same machine)
-    # The user said: data/missions/{mission_id}/mission_audit_trail.json
-    audit_path = os.path.join(os.getcwd(), "data", "missions", mission_id, "mission_audit_trail.json")
-    print(f"Checking for audit file at: {audit_path}")
+    # 3. Verify Report artifact locally
+    # We expect mission_report.json as the single source of truth
+    audit_path = os.path.join(os.getcwd(), "data", "missions", mission_id, "mission_report.json")
+    print(f"Checking for report file at: {audit_path}")
     
     if os.path.exists(audit_path):
-        print("PASS: Audit trail file exists.")
+        print("PASS: Mission report file exists.")
         try:
             with open(audit_path, 'r') as f:
                 content = json.load(f)
-                print("Audit trail content valid JSON.")
+                print("Report content valid JSON.")
         except Exception as e:
-             print(f"FAIL: Audit trail file exists but is invalid: {e}")
+             print(f"FAIL: Report file exists but is invalid: {e}")
     else:
-        print("FAIL: Audit trail file does NOT exist.")
+        print("FAIL: Report file does NOT exist.")
 
     return mission_id
 

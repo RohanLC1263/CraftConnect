@@ -84,8 +84,13 @@ class MarketIntelligenceAgent(BaseAgent):
         # Load classification data
         with open(vision_output_uri, "r", encoding="utf-8") as f:
             vision_output = json.load(f)
-            
-        craft_type = vision_output.get("predictions", [{}])[0].get("label", "unknown")
+        
+        # Issue 17: Support both orchestrator format (predicted_class) and legacy format (predictions)
+        craft_type = vision_output.get("predicted_class")
+        if not craft_type:
+            # Fallback to legacy format
+            predictions = vision_output.get("predictions", [{}])
+            craft_type = predictions[0].get("label", "unknown") if predictions else "unknown"
         
         self.logger.info(f"Analyzing market for {craft_type} (Experimental)")
         

@@ -39,9 +39,14 @@ class QAAgent(BaseAgent):
     AGENT_NAME = "QAAgent"
     AGENT_VERSION = "v1.0"
     
-    # Forbidden words (cultural sensitivity)
-    FORBIDDEN_WORDS = [
-        "primitive", "backward", "savage", "exotic", "tribal" 
+    # Issue 33: Forbidden words - FAIL severity (truly pejorative)
+    FORBIDDEN_WORDS_FAIL = [
+        "primitive", "backward", "savage", "exotic"
+    ]
+    
+    # Issue 33: Contextual words - WARN severity (may be legitimate e.g., "tribal art")
+    FORBIDDEN_WORDS_WARN = [
+        "tribal"
     ]
     
     # Platform limits (from PackagerAgent)
@@ -69,6 +74,19 @@ class QAAgent(BaseAgent):
         
         if "export_manifest_uri" not in inputs:
             return False, "Missing required field: export_manifest_uri"
+        
+        # Issue 32: Verify file exists and is valid JSON
+        manifest_path = Path(inputs["export_manifest_uri"])
+        if not manifest_path.exists():
+            return False, f"Export manifest not found: {manifest_path}"
+        
+        try:
+            with open(manifest_path, "r", encoding="utf-8") as f:
+                json.load(f)
+        except json.JSONDecodeError as e:
+            return False, f"Export manifest is not valid JSON: {e}"
+        except Exception as e:
+            return False, f"Failed to read export manifest: {e}"
         
         return True, None
     
@@ -253,7 +271,7 @@ class QAAgent(BaseAgent):
         return checks
     
     def _check_cultural_sensitivity(self, manifest: Dict[str, Any]) -> List[Dict[str, Any]]:
-        """Check for culturally insensitive language"""
+        """Check for culturally insensitive language (Issue 33: tiered severity)"""
         checks = []
         platforms = manifest.get("platforms", {})
         
@@ -264,24 +282,38 @@ class QAAgent(BaseAgent):
                 if isinstance(value, str):
                     all_text += value.lower() + " "
         
-        # Check for forbidden words
-        forbidden_found = []
-        for word in self.FORBIDDEN_WORDS:
+        # Check for FAIL-severity forbidden words
+        fail_words_found = []
+        for word in self.FORBIDDEN_WORDS_FAIL:
             if word in all_text:
-                forbidden_found.append(word)
+                fail_words_found.append(word)
         
-        if forbidden_found:
+        if fail_words_found:
             checks.append({
                 "check_name": "cultural_sensitivity",
                 "status": "FAIL",
-                "details": f"Forbidden words found: {', '.join(forbidden_found)}"
+                "details": f"Forbidden words found: {', '.join(fail_words_found)}"
             })
         else:
-            checks.append({
-                "check_name": "cultural_sensitivity",
-                "status": "PASS",
-                "details": "No culturally insensitive language detected"
-            })
+            # Check for WARN-severity contextual words
+            warn_words_found = []
+            for word in self.FORBIDDEN_WORDS_WARN:
+                # Issue 33: Allow "tribal art" but flag isolated "tribal"
+                if word in all_text and "tribal art" not in all_text:
+                    warn_words_found.append(word)
+            
+            if warn_words_found:
+                checks.append({
+                    "check_name": "cultural_sensitivity",
+                    "status": "WARN",
+                    "details": f"Contextual words detected (review recommended): {', '.join(warn_words_found)}"
+                })
+            else:
+                checks.append({
+                    "check_name": "cultural_sensitivity",
+                    "status": "PASS",
+                    "details": "No culturally insensitive language detected"
+                })
         
         return checks
     

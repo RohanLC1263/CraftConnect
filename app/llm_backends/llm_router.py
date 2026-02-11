@@ -6,7 +6,8 @@ Ensures missions never fail due to LLM unavailability
 """
 
 import logging
-from typing import Tuple, Optional
+import time
+from typing import Tuple, Optional, Dict
 from .base_backend import LLMBackend
 from .gemini_backend import GeminiBackend
 from .groq_backend import GroqBackend
@@ -14,6 +15,9 @@ from .ollama_backend import OllamaBackend
 from .mock_backend import MockBackend
 
 logger = logging.getLogger(__name__)
+
+# Issue 19: Circuit breaker cooldown (seconds)
+BACKEND_COOLDOWN_SECONDS = 60
 
 
 class LLMRouter:
@@ -36,7 +40,26 @@ class LLMRouter:
             "mock": MockBackend()
         }
         
+        # Issue 19: Track backend failure cooldowns
+        self._backend_cooldowns: Dict[str, float] = {}
+        
         logger.info("LLMRouter initialized with 4 backends")
+    
+    def _is_in_cooldown(self, backend_name: str) -> bool:
+        """Check if backend is in cooldown period after failure"""
+        if backend_name not in self._backend_cooldowns:
+            return False
+        cooldown_until = self._backend_cooldowns[backend_name]
+        if time.time() < cooldown_until:
+            return True
+        # Cooldown expired, remove entry
+        del self._backend_cooldowns[backend_name]
+        return False
+    
+    def _set_cooldown(self, backend_name: str):
+        """Set cooldown for a failed backend"""
+        self._backend_cooldowns[backend_name] = time.time() + BACKEND_COOLDOWN_SECONDS
+        logger.warning(f"Backend {backend_name} in cooldown for {BACKEND_COOLDOWN_SECONDS}s")
     
     def get_backend(self) -> Tuple[LLMBackend, str, Optional[str]]:
         """
@@ -47,24 +70,24 @@ class LLMRouter:
             
         CRITICAL: Always returns a backend (Mock as last resort)
         """
-        # Try Gemini (Primary)
-        if self.backends["gemini"].health_check():
-            logger.info("Using Gemini backend (primary)")
-            return self.backends["gemini"], "gemini", None
+        # Try Groq (Primary - switched due to Gemini quota exhaustion)
+        if not self._is_in_cooldown("groq") and self.backends["groq"].health_check():
+            logger.info("Using Groq backend (primary)")
+            return self.backends["groq"], "groq", None
         else:
-            logger.warning("Gemini unavailable, trying Groq...")
+            logger.warning("Groq unavailable or in cooldown, trying Gemini...")
         
-        # Try Groq (Fallback)
-        if self.backends["groq"].health_check():
-            logger.info("Using Groq backend (Gemini fallback)")
-            return self.backends["groq"], "groq", "gemini_unavailable"
+        # Try Gemini (Fallback)
+        if not self._is_in_cooldown("gemini") and self.backends["gemini"].health_check():
+            logger.info("Using Gemini backend (Groq fallback)")
+            return self.backends["gemini"], "gemini", "groq_unavailable"
         else:
-            logger.warning("Groq unavailable, trying Ollama...")
+            logger.warning("Gemini unavailable or in cooldown, trying Ollama...")
         
         # Try Ollama (Optional - fast fail)
-        if self.backends["ollama"].health_check():
-            logger.info("Using Ollama backend (Gemini+Groq fallback)")
-            return self.backends["ollama"], "ollama", "gemini_groq_unavailable"
+        if not self._is_in_cooldown("ollama") and self.backends["ollama"].health_check():
+            logger.info("Using Ollama backend (Groq+Gemini fallback)")
+            return self.backends["ollama"], "ollama", "groq_gemini_unavailable"
         else:
             logger.warning("Ollama unavailable, using Mock backend...")
         
@@ -106,20 +129,40 @@ class LLMRouter:
                 fallback_reason = "service_unavailable"
             
             # Try next backend in chain
-            if backend_name == "gemini":
-                # Try Groq
-                if self.backends["groq"].health_check():
-                    logger.info("Falling back to Groq...")
-                    response = self.backends["groq"].generate(prompt, max_tokens, temperature)
+            if backend_name == "groq":
+                # Try Gemini
+                logger.warning(f"Groq failed with {error_type}, attempting Gemini fallback...")
+                if not self._is_in_cooldown("gemini") and self.backends["gemini"].health_check():
+                    logger.info("Gemini health check passed, generating...")
+                    response = self.backends["gemini"].generate(prompt, max_tokens, temperature)
                     if response["status"] == "SUCCESS":
-                        return response, "groq", fallback_reason
+                        logger.info("✓ Gemini fallback successful!")
+                        return response, "gemini", fallback_reason
+                    else:
+                        logger.warning(f"Gemini also failed: {response.get('error_type')}")
                 
                 # Try Ollama
-                if self.backends["ollama"].health_check():
-                    logger.info("Falling back to Ollama...")
+                logger.warning("Attempting Ollama fallback...")
+                if not self._is_in_cooldown("ollama") and self.backends["ollama"].health_check():
+                    logger.info("Ollama health check passed, generating...")
                     response = self.backends["ollama"].generate(prompt, max_tokens, temperature)
                     if response["status"] == "SUCCESS":
+                        logger.info("✓ Ollama fallback successful!")
                         return response, "ollama", fallback_reason
+                    else:
+                        logger.warning(f"Ollama also failed: {response.get('error_type')}")
+            
+            elif backend_name == "gemini":
+                # Try Ollama (Groq already tried as primary)
+                logger.warning("Attempting Ollama fallback...")
+                if not self._is_in_cooldown("ollama") and self.backends["ollama"].health_check():
+                    logger.info("Ollama health check passed, generating...")
+                    response = self.backends["ollama"].generate(prompt, max_tokens, temperature)
+                    if response["status"] == "SUCCESS":
+                        logger.info("✓ Ollama fallback successful!")
+                        return response, "ollama", fallback_reason
+                    else:
+                        logger.warning(f"Ollama also failed: {response.get('error_type')}")
             
             elif backend_name == "groq":
                 # Try Ollama

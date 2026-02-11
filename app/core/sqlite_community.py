@@ -72,7 +72,10 @@ class SQLitePostService:
     """SQLite implementation of PostService (compatible with Firestore interface)."""
     
     @staticmethod
-    def create_post(post: Dict[str, Any]) -> Dict[str, Any]:
+    def create_post(post) -> Dict[str, Any]:
+        # Issue 46: Handle both Pydantic models and dicts
+        post_data = post.dict() if hasattr(post, 'dict') else post
+        
         conn = sqlite3.connect(DB_PATH)
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
@@ -81,18 +84,18 @@ class SQLitePostService:
             INSERT INTO posts (post_id, artisan_id, content, images, likes, flags, timestamp)
             VALUES (?, ?, ?, ?, ?, ?, ?)
         """, (
-            post.get("post_id", str(uuid.uuid4())),
-            post["artisan_id"],
-            post["content"],
-            json.dumps(post.get("images", [])),
-            post.get("likes", 0),
-            post.get("flags", 0),
-            post.get("timestamp", datetime.now(timezone.utc).isoformat())
+            post_data.get("post_id", str(uuid.uuid4())),
+            post_data["artisan_id"],
+            post_data["content"],
+            json.dumps(post_data.get("images", [])),
+            post_data.get("likes", 0),
+            post_data.get("flags", 0),
+            post_data.get("timestamp", datetime.now(timezone.utc).isoformat())
         ))
         
         conn.commit()
         conn.close()
-        return post
+        return post_data
     
     @staticmethod
     def get_post(post_id: str) -> Optional[Dict[str, Any]]:
@@ -176,7 +179,10 @@ class SQLitePostService:
         ]
     
     @staticmethod
-    def create_profile(profile: Dict[str, Any]) -> Dict[str, Any]:
+    def create_profile(profile) -> Dict[str, Any]:
+        # Issue 46: Handle both Pydantic models and dicts
+        profile_data = profile.dict() if hasattr(profile, 'dict') else profile
+        
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
         
@@ -184,20 +190,20 @@ class SQLitePostService:
             INSERT INTO profiles (id, name, region, skills, gallery, badges, points, authenticity_score, rating)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
-            profile.get("id", str(uuid.uuid4())),
-            profile["name"],
-            profile.get("region", ""),
-            json.dumps(profile.get("skills", [])),
-            json.dumps(profile.get("gallery", [])),
-            json.dumps(profile.get("badges", [])),
-            profile.get("points", 0),
-            profile.get("authenticity_score"),
-            profile.get("rating")
+            profile_data.get("id", str(uuid.uuid4())),
+            profile_data["name"],
+            profile_data.get("region", ""),
+            json.dumps(profile_data.get("skills", [])),
+            json.dumps(profile_data.get("gallery", [])),
+            json.dumps(profile_data.get("badges", [])),
+            profile_data.get("points", 0),
+            profile_data.get("authenticity_score"),
+            profile_data.get("rating")
         ))
         
         conn.commit()
         conn.close()
-        return profile
+        return profile_data
     
     @staticmethod
     def get_profile(artisan_id: str) -> Optional[Dict[str, Any]]:
@@ -266,6 +272,16 @@ class SQLitePostService:
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
         cursor.execute("DELETE FROM profiles WHERE id = ?", (artisan_id,))
+        conn.commit()
+        conn.close()
+        return True
+
+    @staticmethod
+    def delete_post(post_id: str) -> bool:
+        """Delete a post by ID."""
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM posts WHERE post_id = ?", (post_id,))
         conn.commit()
         conn.close()
         return True

@@ -15,16 +15,26 @@ from pathlib import Path
 from typing import Dict, Any, Optional
 from datetime import datetime
 
-from dotenv import load_dotenv
+# Issue 68: Make dotenv optional and don't call at import time
+try:
+    from dotenv import load_dotenv
+    _DOTENV_AVAILABLE = True
+except ImportError:
+    load_dotenv = None
+    _DOTENV_AVAILABLE = False
+
 from PIL import Image
 
 # Central Wrapper
 from app.api.gemini_wrapper import generate_vision
 
-load_dotenv()
+# Only load dotenv if running as script, not on import
+if __name__ == "__main__" and _DOTENV_AVAILABLE:
+    load_dotenv()
 
 # config
-DEMO_MODE = os.getenv("DEMO_MODE", "true").lower() in ("1", "true", "yes")
+# Issue 37: Default DEMO_MODE to false for production use
+DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() in ("1", "true", "yes")
 USE_LOCAL_MODEL = os.getenv("USE_LOCAL_MODEL", "false").lower() in ("1", "true", "yes")
 FALLBACK_DIRS = [Path("tests/demo_samples"), Path("deployment/demo_backup")]
 
@@ -240,7 +250,12 @@ class GeminiVision:
         import threading as _threading
         thread = _threading.Thread(target=_worker, daemon=True)
         thread.start()
-        thread.join()
+        # Issue 38: Add timeout to prevent indefinite blocking
+        thread.join(timeout=60)
+        
+        if thread.is_alive():
+            logger.error("Vision analysis timed out after 60 seconds")
+            raise TimeoutError("Vision analysis timed out")
         
         if "error" in exc:
             raise exc["error"]

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface ConversationalInputProps {
     value?: string;
@@ -25,6 +25,10 @@ export function ConversationalInput({
 }: ConversationalInputProps) {
     const [isFocused, setIsFocused] = useState(false);
     const [localValue, setLocalValue] = useState(value);
+
+    useEffect(() => {
+        setLocalValue(value);
+    }, [value]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const newValue = e.target.value;

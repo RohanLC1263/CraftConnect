@@ -32,8 +32,8 @@ class ReadinessChecklistItem(BaseModel):
     display_name: str = Field(..., description="Human-readable display name")
     status: Literal["needs_input", "partial", "complete"] = Field(..., description="Softened status language")
     severity: Literal["blocking", "advisory"] = Field(default="advisory")
-    why_it_matters: str = Field(..., description="Plain English rationale") # Renamed from rationale for backward compat or new field? Plan said 'rationale'. User asked for 'rationale' but existing code uses 'why_it_matters'. I will keep why_it_matters to minimize frontend friction but add rationale alias if needed. Plan said 'rationale'. User request said 'Add rationale'. I'll add 'rationale' as a field and keep 'why_it_matters' or alias it. Let's stick to the user request 'Add rationale' but I'll map it to 'why_it_matters' or replace it? The user request said "Extend... to include rationale". I will replace 'why_it_matters' with 'rationale' to be cleaner, OR keep 'why_it_matters' as the field name for rationale. Let's use 'rationale' as the field name to match the spec exactly.")
-    rationale: str = Field(..., description="Why marketplaces require this (User facing)")
+    # Issue 23: Unified to single field 'rationale'
+    rationale: str = Field(..., description="Plain English explanation of why this matters")
     impact_type: str = Field(..., description="e.g. 'returns', 'rejection_risk', 'trust'")
     how_to_fix: str
     applicable_marketplaces: List[str] = Field(default_factory=list, description="e.g. ['amazon', 'flipkart']")

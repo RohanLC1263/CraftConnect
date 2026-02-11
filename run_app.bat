@@ -15,11 +15,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo [1/2] Installing backend dependencies (requirements.txt)...
-pip install -r requirements.txt
-
-echo.
-echo [2/2] Starting FastAPI Mission Backend (Port 8000)...
+echo [1/1] Starting FastAPI Mission Backend (Port 8000)...
 echo ========================================
 echo Application URLs:
 echo   Backend:  http://localhost:8000

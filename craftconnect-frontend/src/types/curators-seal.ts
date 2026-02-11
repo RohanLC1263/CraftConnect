@@ -39,8 +39,8 @@ export interface ReadinessData {
 
 export interface CuratorsSealProps {
     readinessData: ReadinessData;
-    onSeal?: () => void;
-    onCreateVersion?: () => void;
+    onSeal?: () => void | Promise<void>;
+    onCreateVersion?: () => void | Promise<void>;
     isSealed?: boolean;
     catalogEntryId?: string;
     sealedTimestamp?: string;

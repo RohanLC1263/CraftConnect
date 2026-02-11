@@ -10,10 +10,15 @@ interface HeritageStoryReaderProps {
   className?: string
 }
 
-export function HeritageStoryReader({ markdownText, citations, className }: HeritageStoryReaderProps) {
+export function HeritageStoryReader({ markdownText, className }: HeritageStoryReaderProps) {
   // Simple markdown-to-HTML conversion
   const renderMarkdown = (text: string) => {
-    return text
+    // Clean up backend artifacts (e.g. [PIC-001], [CIT-001], [MAD-006])
+    // This regex matches any [AAA-000] pattern
+    const cleanText = text.replace(/\[[A-Z]{3,4}-\d+\]\.?/g, "")
+      .replace(/Citations & References/g, "") // Extra safety in case it's in the text
+
+    return cleanText
       .split("\n\n")
       .map((paragraph, i) => {
         // Headers
@@ -99,20 +104,7 @@ export function HeritageStoryReader({ markdownText, citations, className }: Heri
     <Card className={cn("max-w-3xl mx-auto", className)}>
       <div className="prose prose-lg max-w-none">
         <div className="space-y-4">{renderMarkdown(markdownText)}</div>
-
-        {citations && citations.length > 0 && (
-          <div className="mt-8 pt-6 border-t-2 border-[#FFE4B5]">
-            <h4 className="text-lg font-bold text-[#8B4513] mb-3">Citations & References</h4>
-            <ul className="space-y-2">
-              {citations.map((citation, index) => (
-                <li key={index} className="text-sm text-gray-600 flex gap-2">
-                  <span className="text-[#D2691E] font-semibold">[{index + 1}]</span>
-                  <span className="font-serif leading-relaxed">{citation}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {/* Citations section removed as per request */}
       </div>
     </Card>
   )

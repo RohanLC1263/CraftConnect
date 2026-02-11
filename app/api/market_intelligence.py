@@ -57,7 +57,8 @@ TTL_SECONDS = int(os.getenv("MARKET_CACHE_TTL", "3600"))
 API_CONCURRENCY = int(os.getenv("MARKET_INTEL_CONCURRENCY", "3"))
 API_SEMAPHORE = asyncio.Semaphore(API_CONCURRENCY)
 
-MODEL_NAME = os.getenv("GENAI_TEXT_MODEL", "text-bison@001")
+# Issue 55: Use valid model name for current SDK
+MODEL_NAME = os.getenv("GENAI_TEXT_MODEL", "gemini-1.5-flash")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 DEMO_MODE = os.getenv("DEMO_MODE", "true").lower() in ("1", "true", "yes")
 
@@ -67,7 +68,12 @@ KNOWN_MATERIALS = ["Clay", "Cotton", "Silk", "Wool", "Brass", "Copper", "Silver"
 
 REQUIRED_KEYS = ["pricing", "trends", "fusion_ideas", "seasonal_opportunities"]
 
-_memory_cache: Dict[str, Any] = {}
+from cachetools import TTLCache
+
+# P1-4: Fix Memory Leaks
+# Use LRU Cache with TTL (max 100 items, 1 hour)
+_memory_cache = TTLCache(maxsize=100, ttl=3600)
+# Metrics capped manually in usage, initialized here
 _metrics = {"calls": 0, "success": 0, "failures": 0, "cache_hits_memory": 0, "cache_hits_disk": 0, "latencies": []}
 
 def _cache_key(craft_type: str, materials: List[str], region: str) -> str:
@@ -142,9 +148,7 @@ class MarketIntelligence:
             raise RuntimeError("Gemini not configured")
         def _sync_call():
             try:
-                if hasattr(genai, "generate"):
-                    resp = genai.generate(model=self.model_name, input=prompt)  # type: ignore
-                    return getattr(resp, "text", str(resp))
+                # Issue 55: Use GenerativeModel consistently
                 if hasattr(genai, "GenerativeModel"):
                     m = genai.GenerativeModel(self.model_name)
                     r = m.generate_content(prompt)
@@ -172,19 +176,29 @@ class MarketIntelligence:
         if mem and (time.time() - mem.get("_ts", 0) < TTL_SECONDS):
             _metrics["cache_hits_memory"] += 1
             _metrics["success"] += 1
-            out = {k: mem[k] for k in REQUIRED_KEYS}
+            # Issue 40: Use .get() with defaults to prevent KeyError on corrupted cache
+            out = {k: mem.get(k, _deterministic_fallback(craft_type, materials, region).get(k)) for k in REQUIRED_KEYS}
             out["source"] = mem.get("source", "memory_cache")
             return out
 
         # Disk cache
         disk = _load_from_disk(key)
         if disk:
-            _metrics["cache_hits_disk"] += 1
-            _memory_cache[key] = {**disk, "_ts": time.time()}
-            _metrics["success"] += 1
-            out = {k: disk[k] for k in REQUIRED_KEYS}
-            out["source"] = disk.get("source", "disk_cache")
-            return out
+            # Issue 40: Validate cache has required keys
+            if all(k in disk for k in REQUIRED_KEYS):
+                _metrics["cache_hits_disk"] += 1
+                _memory_cache[key] = {**disk, "_ts": time.time()}
+                _metrics["success"] += 1
+                out = {k: disk.get(k) for k in REQUIRED_KEYS}
+                out["source"] = disk.get("source", "disk_cache")
+                return out
+            else:
+                # Corrupted cache, delete and fall through
+                logger.warning("Corrupted cache entry %s, ignoring", key)
+                try:
+                    _disk_cache_path(key).unlink(missing_ok=True)
+                except Exception:
+                    pass
 
         # Demo mode / no Gemini
         if DEMO_MODE or not self._client_ready:
@@ -216,6 +230,8 @@ class MarketIntelligence:
                 raw = await self._call_gemini_async(prompt)
             latency = time.time() - start
             _metrics["latencies"].append(latency)
+            if len(_metrics["latencies"]) > 1000:
+                _metrics["latencies"] = _metrics["latencies"][-1000:]
 
             parsed = _safe_parse_json_block(raw) or {}
             out: Dict[str, Any] = {}

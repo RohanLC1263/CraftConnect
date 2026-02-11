@@ -1,0 +1,22 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: craftconnect-backend
+  labels:
+    cloud.googleapis.com/location: us-central1
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "5"
+    spec:
+      containers:
+      - image: gcr.io/PROJECT_ID/craftconnect-backend
+        env:
+        - name: CRAFTCONNECT_DATA_DIR
+          value: "/app/data"
+        resources:
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ListingField } from '@/types/working-draft';
 import { Pencil } from 'lucide-react';
 
@@ -19,6 +19,13 @@ export function EditableField({ field, onEdit, className = '' }: EditableFieldPr
     const [isHovered, setIsHovered] = useState(false);
     const [localContent, setLocalContent] = useState(field.content || '');
     const [hasBeenEdited, setHasBeenEdited] = useState(false);
+
+    useEffect(() => {
+        if (!isEditing) {
+            setLocalContent(field.content || '');
+        }
+        setHasBeenEdited(false);
+    }, [field.id, field.content, isEditing]);
 
     const isAIGenerated = field.source === 'ai_generated' || field.source === 'static_example';
     const isUserRequired = field.source === 'user_required';

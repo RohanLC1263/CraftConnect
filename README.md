@@ -25,8 +25,28 @@ The system is composed of four autonomous agents:
 ### Running a Mission
 ```python
 from app.agents.mission_orchestrator import MissionOrchestratorAgent
+from craft_classifier_agent.agent import CraftClassifierAgent
+from app.agents.rag_retriever_agent import RAGRetrieverAgent
+from app.agents.story_generation_agent import StoryGenerationAgent
+from app.agents.packager_agent import PackagerAgent
+from app.agents.auth_validator_agent import AuthValidatorAgent
 
-orchestrator = MissionOrchestratorAgent()
+# Initialize Dependencies
+classifier = CraftClassifierAgent()
+rag = RAGRetrieverAgent()
+story = StoryGenerationAgent()
+packager = PackagerAgent()
+auth = AuthValidatorAgent()
+
+# Initialize Orchestrator with Dependencies
+orchestrator = MissionOrchestratorAgent(
+    classifier_agent=classifier,
+    rag_agent=rag,
+    story_agent=story,
+    packager_agent=packager,
+    auth_validator_agent=auth
+)
+
 report = orchestrator.run_mission(
     mission_id="mission_001",
     image_path="path/to/craft_image.jpg"

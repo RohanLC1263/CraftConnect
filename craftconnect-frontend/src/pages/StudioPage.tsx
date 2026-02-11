@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
+import { useTranslation } from "react-i18next"
 import { EmptyEasel } from "@/components/chapters/empty-easel"
 import { VisualInspection } from "@/components/chapters/visual-inspection"
 import { MakersMark } from "@/components/chapters/makers-mark"
 import { WorkingDraft } from "@/components/chapters/working-draft"
 import { CuratorsSeal } from "@/components/chapters/curators-seal"
+import { StudioTableOfContents } from "@/components/studio-toc"
+
+import { apiFetch, toAssetUrl } from "@/lib/api"
 
 // Type imports matching backend schemas
 import type { ImageQualityData } from "@/types/visual-inspection"
@@ -24,9 +28,12 @@ interface StudioData {
 export default function StudioPage() {
     const { mission_id } = useParams<{ mission_id: string }>()
     const navigate = useNavigate()
+    const { t } = useTranslation()
     const [missionStatus, setMissionStatus] = useState<string | null>(null)
     const [data, setData] = useState<StudioData>({})
+    const [activeSection, setActiveSection] = useState("project-source")
     const [loading, setLoading] = useState(true)
+    const [loadError, setLoadError] = useState<string | null>(null)
 
 
 
@@ -38,10 +45,12 @@ export default function StudioPage() {
 
     const fetchStudioData = async (id: string) => {
         const newData: StudioData = {}
+        setLoadError(null)
+        setLoading(true)
 
         // Fetch Status (for locking/sealing state)
         try {
-            const statusRes = await fetch(`/api/mission/${id}/status`)
+            const statusRes = await apiFetch(`/api/mission/${id}/status`)
             if (statusRes.ok) {
                 const statusData = await statusRes.json()
                 setMissionStatus(statusData.global_status)
@@ -52,7 +61,7 @@ export default function StudioPage() {
 
         // Fetch image URL & Manifest
         try {
-            const manifestRes = await fetch(`/api/mission/${id}/report`)
+            const manifestRes = await apiFetch(`/api/mission/${id}/report`)
             if (manifestRes.ok) {
                 const manifest = await manifestRes.json()
                 newData.imageUrl = manifest.image
@@ -66,31 +75,61 @@ export default function StudioPage() {
 
         // Chapter 2: Visual Inspection
         try {
-            const qualityRes = await fetch(`/data/missions/${id}/vision/quality_report.json`)
+            const qualityRes = await apiFetch(`/data/missions/${id}/vision/quality_report.json`)
             if (qualityRes.ok) newData.qualityReport = await qualityRes.json()
         } catch (err) { }
 
         // Chapter 3: Maker's Mark
         try {
-            const trustRes = await fetch(`/data/missions/${id}/artisan/profile.json`)
+            const trustRes = await apiFetch(`/data/missions/${id}/artisan/profile.json`)
             if (trustRes.ok) newData.trustProfile = await trustRes.json()
         } catch (err) { }
 
         // Chapter 4: Working Draft
         try {
-            const draftRes = await fetch(`/data/missions/${id}/listing/draft.json`)
+            const draftRes = await apiFetch(`/data/missions/${id}/listing/draft.json`)
             if (draftRes.ok) newData.listingDraft = await draftRes.json()
         } catch (err) { }
 
         // Chapter 5: Curator's Seal
         try {
-            const readinessRes = await fetch(`/data/missions/${id}/readiness/report.json`)
+            const readinessRes = await apiFetch(`/data/missions/${id}/readiness/report.json`)
             if (readinessRes.ok) newData.readinessReport = await readinessRes.json()
         } catch (err) { }
 
         setData(newData)
         setLoading(false)
+
+        if (!newData.imageUrl && !newData.qualityReport && !newData.trustProfile && !newData.listingDraft && !newData.readinessReport) {
+            setLoadError(t("studio.page.error_not_available"))
+        }
     }
+
+    // Scroll Spy for Active Section
+    useEffect(() => {
+        const handleScroll = () => {
+            const sections = [
+                "project-source",
+                "visual-inspection",
+                "makers-mark",
+                "working-draft",
+                "curators-seal"
+            ]
+
+            for (const section of sections) {
+                const element = document.getElementById(section)
+                if (element) {
+                    const rect = element.getBoundingClientRect()
+                    if (rect.top >= 0 && rect.top <= 300) {
+                        setActiveSection(section)
+                        break
+                    }
+                }
+            }
+        }
+        window.addEventListener("scroll", handleScroll)
+        return () => window.removeEventListener("scroll", handleScroll)
+    }, [])
 
     // --- WRITE ACTIONS ---
 
@@ -112,7 +151,7 @@ export default function StudioPage() {
             // Send to backend
             // Note: This sends the WHOLE sections array. 
             // If backend does `current_data.update(payload)`, it replaces `profile_sections`.
-            await fetch(`/api/mission/${mission_id}/artisan/profile`, {
+            await apiFetch(`/api/mission/${mission_id}/artisan/profile`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -172,7 +211,7 @@ export default function StudioPage() {
         // So `draft: { title: { ... } }` replaces `title`.
         // This works.
 
-        await fetch(`/api/mission/${mission_id}/listing/draft`, {
+        await apiFetch(`/api/mission/${mission_id}/listing/draft`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -183,7 +222,7 @@ export default function StudioPage() {
 
     const handleSealMission = async () => {
         try {
-            const res = await fetch(`/api/mission/${mission_id}/seal`, { method: 'POST' })
+            const res = await apiFetch(`/api/mission/${mission_id}/seal`, { method: 'POST' })
             if (res.ok) {
                 await res.json() // Consume response
                 // Update local state to sealed
@@ -198,27 +237,18 @@ export default function StudioPage() {
 
     const handleCreateVersion = async () => {
         try {
-            const res = await fetch(`/api/mission/${mission_id}/version`, { method: 'POST' })
+            const res = await apiFetch(`/api/mission/${mission_id}/version`, { method: 'POST' })
             if (res.ok) {
                 const result = await res.json()
                 // Redirect
-                window.location.href = `/studio/${result.new_mission_id}`
+                navigate(`/studio/${result.new_mission_id}`)
             }
         } catch (err) {
             console.error("Failed to create version", err)
         }
     }
 
-    if (loading) {
-        return (
-            <div className="min-h-screen bg-canvas flex items-center justify-center">
-                <div className="text-center space-y-4">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-terracotta mx-auto"></div>
-                    <p className="text-muted-foreground font-light">Loading documentation...</p>
-                </div>
-            </div>
-        )
-    }
+
 
     // Handler for re-upload (navigates to start new mission)
     const handleReUpload = () => {
@@ -230,70 +260,85 @@ export default function StudioPage() {
     const allDataLoaded = data.qualityReport && data.trustProfile && data.listingDraft && data.readinessReport
 
     return (
-        <div className="studio-scroll bg-canvas">
+        <div className="studio-scroll bg-canvas xl:pr-72">
             {/* Status Banner for In-Progress Missions */}
-            {missionStatus === 'IN_PROGRESS' && (
-                <div className="fixed top-0 left-0 right-0 bg-amber-50 border-b border-amber-200 px-4 py-2 z-20">
-                    <p className="text-sm text-amber-800 text-center">
-                        <span className="animate-pulse">⏳</span> Analysis in progress... Sections will appear as they complete.
-                    </p>
-                </div>
-            )}
-
             {/* Status Banner for Failed/Partial Missions */}
             {missionStatus === 'FAILED' && (
                 <div className="fixed top-0 left-0 right-0 bg-red-50 border-b border-red-200 px-4 py-2 z-20">
                     <p className="text-sm text-red-800 text-center">
-                        ⚠️ Some analysis steps encountered issues. Available sections shown below.
+                        {t("studio.page.status_encounter_issues")}
                     </p>
                 </div>
             )}
 
-            {/* Chapter 1: Always visible - Upload ceremony (with working re-upload) */}
-            <EmptyEasel
-                onImageUpload={handleReUpload}
-            />
+            {/* Navigation TOC */}
+            <StudioTableOfContents missionStatus={missionStatus} activeSection={activeSection} />
+
+            {loadError && (
+                <div className="max-w-3xl mx-auto pt-24 pb-6 text-center">
+                    <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
+                        {loadError}
+                    </p>
+                </div>
+            )}
+
+            {/* Chapter 1: Always visible - Upload ceremony or Project Source */}
+            <div id="project-source" className="min-h-screen snap-start pt-20">
+                <EmptyEasel
+                    onImageUpload={handleReUpload}
+                    initialImage={data.imageUrl ? toAssetUrl(data.imageUrl) : (mission_id ? toAssetUrl(`/data/missions/${mission_id}/artifacts/input_image.jpg`) : undefined)}
+                    isAnalyzing={loading || ['PENDING', 'IN_PROGRESS'].includes(missionStatus || '')}
+                />
+            </div>
 
             {/* Chapter 2: Visual Inspection */}
             {data.qualityReport && data.imageUrl && (
-                <VisualInspection
-                    qualityData={data.qualityReport}
-                    imageUrl={data.imageUrl}
-                />
+                <div id="visual-inspection" className="min-h-screen snap-start">
+                    <VisualInspection
+                        qualityData={data.qualityReport}
+                        imageUrl={data.imageUrl}
+                    />
+                </div>
             )}
 
             {/* Chapter 3: Maker's Mark */}
             {data.trustProfile && (
-                <MakersMark
-                    trustData={data.trustProfile}
-                    onInputChange={handleSaveMakerProfile}
-                />
+                <div id="makers-mark" className="min-h-screen snap-start">
+                    <MakersMark
+                        trustData={data.trustProfile}
+                        onInputChange={handleSaveMakerProfile}
+                    />
+                </div>
             )}
 
             {/* Chapter 4: Working Draft */}
             {data.listingDraft && data.imageUrl && (
-                <WorkingDraft
-                    draftData={data.listingDraft}
-                    imageUrl={data.imageUrl}
-                    onFieldEdit={handleSaveListingDraft}
-                />
+                <div id="working-draft" className="min-h-screen snap-start">
+                    <WorkingDraft
+                        draftData={data.listingDraft}
+                        imageUrl={data.imageUrl}
+                        onFieldEdit={handleSaveListingDraft}
+                    />
+                </div>
             )}
 
             {/* Chapter 5: Curator's Seal */}
             {data.readinessReport && (
-                <CuratorsSeal
-                    readinessData={data.readinessReport}
-                    onSeal={handleSealMission}
-                    onCreateVersion={handleCreateVersion}
-                    isSealed={isSealed}
-                />
+                <div id="curators-seal" className="min-h-screen snap-start">
+                    <CuratorsSeal
+                        readinessData={data.readinessReport}
+                        onSeal={handleSealMission}
+                        onCreateVersion={handleCreateVersion}
+                        isSealed={isSealed}
+                    />
+                </div>
             )}
 
             {/* Calm inline message if chapters are pending */}
             {!hasSomeData && (
                 <div className="max-w-3xl mx-auto py-20 text-center">
                     <p className="text-sm text-muted-foreground font-light italic">
-                        Documentation sections will appear here as they become ready.
+                        {t("studio.page.sections_appear_ready")}
                     </p>
                 </div>
             )}
@@ -302,13 +347,13 @@ export default function StudioPage() {
             {hasSomeData && !allDataLoaded && missionStatus !== 'IN_PROGRESS' && (
                 <div className="max-w-3xl mx-auto py-12 text-center border-t border-stone-200">
                     <p className="text-xs text-muted-foreground/60 uppercase tracking-wider mb-2">
-                        Remaining Sections
+                        {t("studio.page.remaining_sections")}
                     </p>
                     <p className="text-sm text-muted-foreground font-light">
-                        {!data.qualityReport && "Visual Inspection • "}
-                        {!data.trustProfile && "Maker's Mark • "}
-                        {!data.listingDraft && "Working Draft • "}
-                        {!data.readinessReport && "Curator's Seal"}
+                        {!data.qualityReport && `${t("nav.visual_inspection")} • `}
+                        {!data.trustProfile && `${t("nav.makers_mark")} • `}
+                        {!data.listingDraft && `${t("nav.working_draft")} • `}
+                        {!data.readinessReport && t("nav.curators_seal")}
                     </p>
                 </div>
             )}

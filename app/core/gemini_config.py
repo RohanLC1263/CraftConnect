@@ -10,9 +10,7 @@ import os
 import logging
 from typing import Optional
 
-from dotenv import load_dotenv
 
-load_dotenv()
 
 logger = logging.getLogger("gemini_config")
 if not logger.handlers:
@@ -47,25 +45,18 @@ else:
     logger.info("GEMINI_CONFIG: API Key found.")
 
 # 4. Public Accessor
-def get_gemini_api_key() -> str:
+# 4. Public Accessor
+def get_gemini_api_key() -> Optional[str]:
     """
-    Returns the validated API Key. 
-    Guaranteed to return a non-empty string because of module-level validation.
+    Returns the API Key if available, else None.
+    Callers must handle None (e.g. use fallback).
     """
-    if not _GEMINI_KEY:
-         raise RuntimeError("GEMINI_CONFIG_ERROR: Integrity check failed (key vanished).")
     return _GEMINI_KEY
 
-# 5. Config Validator (Restored)
-def validate_gemini_config() -> None:
+# 5. Config Validator
+def validate_gemini_config() -> bool:
     """
-    Validates that the Gemini configuration is present and correct.
-    This effectively runs the module-level check again or just passes if import succeeded.
-    Useful for explicit startup checks.
+    Validates Gemini configuration.
+    Returns True if valid, False otherwise.
     """
-    if not _GEMINI_KEY:
-        raise RuntimeError(
-            "GEMINI_CONFIG_ERROR: API Key validation failed. "
-            "Ensure GEMINI_API_KEY is set."
-        )
-    return None
+    return bool(_GEMINI_KEY)

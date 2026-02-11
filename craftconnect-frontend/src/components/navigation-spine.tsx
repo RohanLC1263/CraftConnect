@@ -1,61 +1,62 @@
-"use client"
-
 import { useLocation, Link } from 'react-router-dom';
-
-const LOCATIONS = [
-    { path: '/studio', label: 'Studio' },
-    { path: '/collection', label: 'Private Collection' },
-    { path: '/selling-your-work', label: 'Selling Your Work' },
-];
 
 function NavItem({ to, label, isActive }: { to: string; label: string; isActive: boolean }) {
     return (
-        <Link to={to} className="group relative flex items-center justify-center py-4">
-            {/* Active Indicator (Dot) - Positioned spatially relative to text */}
-            <div
-                className={`
-          absolute -left-3 w-1.5 h-1.5 rounded-full transition-all duration-ritual
-          ${isActive ? 'bg-deep-charcoal opacity-100' : 'bg-stone-400 opacity-0 group-hover:opacity-50'}
-        `}
-            />
-
-            {/* Label - Rotated Vertical */}
+        <Link to={to} className="group relative flex items-center justify-center py-4 w-full">
+            {/* Label - Rotated Vertical with "Underline" (Side border) */}
             <span
                 className={`
-          font-sans text-xs tracking-widest uppercase whitespace-nowrap
-          transition-colors duration-ritual
+          font-serif tracking-[0.1em] uppercase whitespace-nowrap
+          transition-all duration-300
           [writing-mode:vertical-rl] [text-orientation:mixed] rotate-180
-          ${isActive ? 'text-deep-charcoal font-medium' : 'text-stone-400 font-normal hover:text-stone-600'}
+          py-2
+          text-lg font-bold
+          ${isActive
+                        ? 'text-terracotta opacity-100 drop-shadow-md border-l-2 border-terracotta'
+                        : 'text-stone-400 opacity-80 border-l-2 border-transparent hover:text-white hover:opacity-100'}
         `}
             >
                 {label}
             </span>
-        </Link>
+        </Link >
     );
 }
 
 export function NavigationSpine() {
     const location = useLocation();
+    // const { t } = useTranslation(); // Removed for hardcoding test
 
-    // Simple active check (startswith for nested routes vs exact)
+    const LOCATIONS = [
+        { path: '/studio', label: 'Studio' },
+        { path: '/collection', label: 'Private Collection' },
+        { path: '/selling-your-work', label: 'Selling Your Work' },
+    ];
+
+    // Simple active check
     const isActive = (path: string) => {
-        if (path === '/studio') return location.pathname.startsWith('/studio') || location.pathname === '/';
+        if (path === '/studio') {
+            return location.pathname === '/' ||
+                location.pathname.startsWith('/studio') ||
+                location.pathname.startsWith('/mission');
+        }
         return location.pathname.startsWith(path);
     };
 
     return (
         <>
-            {/* Desktop Vertical Spine */}
+            {/* Desktop Vertical Spine - Dark Premium */}
             <nav
                 className="
-          hidden md:flex fixed left-0 top-0 h-screen w-16 
-          flex-col items-center justify-center 
-          bg-transparent z-40
-          mix-blend-multiply
+          hidden md:flex fixed left-0 top-0 h-screen w-20 
+          flex-col items-center justify-center
+          bg-[#0F172A] z-50
+          border-r border-white/5
+          shadow-[4px_0_24px_rgba(0,0,0,0.4)]
+          py-6
         "
                 aria-label="Gallery Wayfinding"
             >
-                <div className="flex flex-col space-y-12">
+                <div className="flex flex-col space-y-2">
                     {LOCATIONS.map((loc) => (
                         <NavItem
                             key={loc.path}
@@ -68,11 +69,9 @@ export function NavigationSpine() {
             </nav>
 
             {/* Mobile Header Fallback */}
-            <nav className="md:hidden fixed top-0 w-full bg-white/90 backdrop-blur-sm z-40 border-b border-stone-100">
+            <nav className="md:hidden fixed top-0 w-full bg-[#0F172A] z-40 border-b border-white/10 text-white">
                 <div className="flex items-center justify-between px-6 py-4">
-                    <span className="font-serif text-lg text-midnight-indigo">CraftConnect</span>
-                    {/* Simple Locations Text Trigger - In a real app this would toggle a modal */}
-                    <span className="font-sans text-xs uppercase tracking-widest text-stone-500">Locations</span>
+                    <span className="font-serif text-2xl text-white">CraftConnect</span>
                 </div>
             </nav>
         </>
