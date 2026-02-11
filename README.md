@@ -107,3 +107,7 @@ Status: Initializing agents...
 ```
 
 [View the full Golden Path Walkthrough →](docs/GOLDEN_PATH.md)
+
+## Code Review
+
+This repository uses AI-assisted code review with CodeRabbit.
