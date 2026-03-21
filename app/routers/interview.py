@@ -5,6 +5,7 @@ Exposes CustomizationInterviewAgent functionality via REST endpoints.
 import os
 import logging
 import shutil
+import re
 from pathlib import Path
 from typing import Optional, Dict, Any
 from fastapi import APIRouter, File, UploadFile, HTTPException, Form, status
@@ -20,6 +21,8 @@ from app.agents.customization_interview_agent import (
 )
 
 logger = logging.getLogger(__name__)
+DATA_DIR = Path(os.getenv("CRAFTCONNECT_DATA_DIR", "data"))
+ANSWER_AUDIO_DIR = DATA_DIR / "audio" / "answers"
 
 router = APIRouter(prefix="/api/interview", tags=["interview"])
 
@@ -128,12 +131,12 @@ async def save_audio_file(
     Returns:
         File path where audio was saved
     """
-    # Ensure directory exists
-    os.makedirs("audio/answers", exist_ok=True)
+    # Ensure directory exists in the writable data directory
+    ANSWER_AUDIO_DIR.mkdir(parents=True, exist_ok=True)
     
     # Construct filename
     filename = f"{session_id}_{question_id}.webm"
-    filepath = f"audio/answers/{filename}"
+    filepath = str(ANSWER_AUDIO_DIR / filename)
     
     # Write file
     try:
@@ -152,6 +155,21 @@ async def save_audio_file(
         )
 
 
+
+
+def _safe_question_audio_filename(filename: str) -> str:
+    cleaned = os.path.basename((filename or "").strip())
+    if cleaned != filename:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"error": "invalid_filename", "message": "Invalid audio filename"}
+        )
+    if not re.match(r"^[A-Za-z0-9][A-Za-z0-9_\-]*\.mp3$", cleaned):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"error": "invalid_filename", "message": "Invalid audio filename"}
+        )
+    return cleaned
 def handle_agent_exception(e: Exception) -> HTTPException:
     """
     Converts agent exceptions to HTTP exceptions with appropriate status codes.
@@ -302,6 +320,16 @@ async def submit_answer(
         logger.info(f"Answer processed: status={result['status']}")
         return result
         
+    except TranscriptionException as e:
+        # Specific handling for transcription failures
+        logger.error(f"Transcription failed: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "error": "transcription_failed", 
+                "message": f"Speech recognition failed: {str(e)}. Please ensure your audio is clear and try again."
+            }
+        )
     except Exception as e:
         # If processing fails, optionally delete the audio file
         # (commented out to keep for debugging)
@@ -310,6 +338,7 @@ async def submit_answer(
         # except Exception:
         #     pass
         
+        logger.exception(f"Unexpected error processing answer: {e}")
         raise handle_agent_exception(e)
 
 
@@ -395,7 +424,8 @@ async def serve_question_audio(filename: str):
     Raises:
         404: File not found
     """
-    file_path = Path("audio/questions") / filename
+    safe_filename = _safe_question_audio_filename(filename)
+    file_path = Path("audio/questions") / safe_filename
     
     if not file_path.exists() or not file_path.is_file():
         logger.warning(f"Audio file not found: {filename}")
@@ -413,6 +443,30 @@ async def serve_question_audio(filename: str):
             "Accept-Ranges": "bytes"
         }
     )
+
+
+# ========================================
+# Diagnostic Endpoints
+# ========================================
+
+@router.get("/stt-status")
+async def get_stt_status():
+    """
+    Diagnostic endpoint for STT service status.
+    
+    Returns information about available STT backends and their configuration.
+    Useful for debugging transcription issues.
+    
+    Returns:
+        Backend availability and configuration info
+    """
+    backend_info = interview_agent.conversation_agent.stt_service.get_backend_info()
+    
+    # Add additional diagnostic info
+    backend_info["prefer_cloud"] = interview_agent.conversation_agent.stt_service.prefer_cloud
+    backend_info["confidence_threshold"] = interview_agent.confidence_threshold
+    
+    return backend_info
 
 
 # ========================================
@@ -436,7 +490,7 @@ async def interview_health():
         "status": "healthy",
         "agent_initialized": interview_agent is not None,
         "question_audio_dir_exists": Path("audio/questions").exists(),
-        "answer_audio_dir_exists": Path("audio/answers").exists(),
+        "answer_audio_dir_exists": ANSWER_AUDIO_DIR.exists(),
         "confidence_threshold": interview_agent.confidence_threshold,
         "total_questions": interview_agent.total_questions
     }

@@ -101,26 +101,46 @@ class STTService:
             }
             Returns {'text': '', 'confidence': 0.0} if transcription fails
         """
+        logger.info(f"STT: Starting transcription (audio={audio_path}, language={language}, use_cloud={use_cloud})")
+        
+        # Log backend availability
+        logger.info(f"STT: Backends available - local={self.local_model is not None}, cloud={self.groq_client is not None}")
+        
         result = None
         
-        # 1. Try Cloud if preferred or forced
+        # 1. Try Cloud if preferred, forced, or non-English
+        if language in ['hi', 'kn']:
+            use_cloud = True
+            
         if (use_cloud or self.prefer_cloud) and self.groq_client:
+            logger.info("STT: Attempting Groq cloud transcription...")
             result = self._transcribe_groq(audio_path, language)
             if result and result['text']: 
+                logger.info(f"STT: Groq success - text length={len(result['text'])}")
                 return result
+            logger.warning("STT: Groq failed or returned empty")
 
-        # 2. Try Local
+        # 2. Try Local (with lazy loading)
+        logger.info("STT: Attempting local transcription...")
+        self._ensure_local_model()  # Lazy load if needed
+        
         if self.local_model:
             result = self._transcribe_local(audio_path, language)
             if result and result['text']: 
+                logger.info(f"STT: Local success - text length={len(result['text'])}")
                 return result
+            logger.warning("STT: Local failed or returned empty")
+        else:
+            logger.error("STT: Local model failed to initialize")
         
         # 3. Fallback to Cloud if local failed and not already tried
         if self.groq_client and not (use_cloud or self.prefer_cloud):
             logger.warning("STT: Local failed, falling back to Groq Cloud...")
             result = self._transcribe_groq(audio_path, language)
             if result and result['text']: 
+                logger.info(f"STT: Groq fallback success - text length={len(result['text'])}")
                 return result
+            logger.error("STT: Groq fallback also failed")
 
         # 4. Mock Fallback (Last Resort for broken environments)
         # Verify if we should use mock (e.g. if local failed with DLL error)
@@ -132,9 +152,13 @@ class STTService:
             }
 
         # 5. Final Diagnostic Failure
-        logger.error("STT: All backends failed.")
+        logger.error("STT: ALL BACKENDS FAILED")
+        logger.error(f"STT: Local model available: {self.local_model is not None}")
+        logger.error(f"STT: Groq client available: {self.groq_client is not None}")
+        logger.error(f"STT: Audio file exists: {os.path.exists(audio_path)}")
+        
         return {
-            'text': "(System: Voice received, but transcription failed.)",
+            'text': "",
             'confidence': 0.0
         }
     
@@ -195,6 +219,37 @@ class STTService:
             logger.error(f"STT: Local transcription failed: {e}")
             return {'text': '', 'confidence': 0.0}
     
+    def _estimate_groq_confidence(self, text: str) -> float:
+        """
+        Estimate transcript confidence from text quality.
+        Groq does not return confidence scores so we derive a proxy.
+        """
+        if not text or not text.strip():
+            return 0.0
+        
+        words = text.strip().split()
+        word_count = len(words)
+        
+        # Very short transcripts are likely noise or mishearing
+        if word_count < 2:
+            return 0.25
+        if word_count < 4:
+            return 0.45
+        
+        # Check ratio of non-alphabetic tokens (symbols, numbers only = likely noise)
+        alpha_words = [w for w in words if any(c.isalpha() for c in w)]
+        alpha_ratio = len(alpha_words) / word_count if word_count > 0 else 0
+        
+        if alpha_ratio < 0.5:
+            return 0.30  # Mostly non-alphabetic — likely bad transcription
+        
+        # Normal transcript — score based on length and alpha ratio
+        base = 0.60
+        length_bonus = min(0.20, word_count * 0.01)  # Up to +0.20 for longer transcripts
+        alpha_bonus = (alpha_ratio - 0.5) * 0.40      # Up to +0.20 for clean text
+        
+        return round(min(base + length_bonus + alpha_bonus, 0.92), 3)
+
     def _transcribe_groq(self, audio_path: str, language: str = None) -> dict:
         """
         Transcribe using Groq Whisper API (COSTS MONEY).
@@ -214,11 +269,16 @@ class STTService:
                 kwargs["file"] = (os.path.basename(audio_path), file.read())
                 transcription = self.groq_client.audio.transcriptions.create(**kwargs)
                 
+            text = transcription if isinstance(transcription, str) else str(transcription)
             logger.info("STT: Groq transcription complete")
-            # Groq doesn't provide confidence, estimate as high since it's a large model
+            
+            # Derive proxy confidence from transcript quality
+            # Groq doesn't return confidence scores so we estimate from text
+            confidence = self._estimate_groq_confidence(text)
+            
             return {
-                'text': transcription if isinstance(transcription, str) else str(transcription),
-                'confidence': 0.90  # Default high confidence for cloud API
+                'text': text,
+                'confidence': confidence
             }
         except Exception as e:
             logger.error(f"STT: Groq transcription failed: {e}")

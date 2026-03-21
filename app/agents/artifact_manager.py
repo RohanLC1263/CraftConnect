@@ -101,6 +101,41 @@ class ArtifactManager:
         logger.info(f"Created mission directory: {mission_id}")
         return mission_dir
     
+    def _save_atomic(self, path: Path, content: Any, mode: str = "w", is_json: bool = False, is_binary: bool = False) -> None:
+        """
+        Helper to atomically save a file using tempfile + os.replace.
+        Prevents partial writes on crash.
+        """
+        dir_name = path.parent
+        dir_name.mkdir(parents=True, exist_ok=True)
+        
+        # Create temp file in the same directory to ensure atomic move is possible (same filesystem)
+        import tempfile
+        prefix = f".tmp_{path.name}_"
+        
+        try:
+            with tempfile.NamedTemporaryFile(mode, delete=False, dir=dir_name, prefix=prefix, suffix=".tmp", encoding="utf-8") as tmp:
+                if is_json:
+                    json.dump(content, tmp, ensure_ascii=False, indent=2) # type: ignore - mode will be 'w'
+                elif is_binary:
+                    tmp.write(content) # type: ignore - content is bytes, mode 'wb'
+                else:
+                    tmp.write(content) # type: ignore - content is str, mode 'w'
+                tmp_path = Path(tmp.name)
+                
+            # Atomic replacement
+            os.replace(tmp_path, path)
+            logger.debug(f"Atomically wrote to {path}")
+            
+        except Exception as e:
+            # Cleanup temp file if it exists and wasn't renamed
+            if 'tmp_path' in locals() and tmp_path.exists():
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
+            raise e
+
     def save_artifact(
         self,
         mission_id: str,
@@ -110,17 +145,7 @@ class ArtifactManager:
         validate: bool = True
     ) -> Path:
         """
-        Save artifact to mission directory.
-        
-        Args:
-            mission_id: Mission identifier
-            agent_name: Agent subdirectory (ingest, vision, rag, etc.)
-            artifact_name: Artifact filename (e.g., "vision_output.json")
-            data: Artifact data dictionary
-            validate: Whether to validate against schema
-        
-        Returns:
-            Path to saved artifact
+        Save artifact to mission directory using atomic write.
         """
         mission_dir = self.base_dir / mission_id
         if not mission_dir.exists():
@@ -137,12 +162,9 @@ class ArtifactManager:
                     logger.error(f"Artifact validation failed for {artifact_name}: {e}")
                     raise ValueError(f"Artifact validation failed: {e}")
         
-        # Save artifact
+        # Save artifact atomically
         artifact_path = mission_dir / agent_name / artifact_name
-        artifact_path.parent.mkdir(parents=True, exist_ok=True)
-        
-        with open(artifact_path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+        self._save_atomic(artifact_path, data, mode="w", is_json=True)
         
         logger.info(f"Saved artifact: {artifact_path}")
         return artifact_path
@@ -154,16 +176,13 @@ class ArtifactManager:
         filename: str,
         content: str
     ) -> Path:
-        """Save text artifact (e.g., heritage_story.md)"""
+        """Save text artifact atomically"""
         mission_dir = self.base_dir / mission_id
         if not mission_dir.exists():
             self.create_mission_directory(mission_id)
         
         artifact_path = mission_dir / agent_name / filename
-        artifact_path.parent.mkdir(parents=True, exist_ok=True)
-        
-        with open(artifact_path, "w", encoding="utf-8") as f:
-            f.write(content)
+        self._save_atomic(artifact_path, content, mode="w")
         
         logger.info(f"Saved text artifact: {artifact_path}")
         return artifact_path
@@ -175,16 +194,13 @@ class ArtifactManager:
         filename: str,
         data: bytes
     ) -> Path:
-        """Save binary artifact (e.g., audio, images, zip)"""
+        """Save binary artifact atomically"""
         mission_dir = self.base_dir / mission_id
         if not mission_dir.exists():
             self.create_mission_directory(mission_id)
         
         artifact_path = mission_dir / agent_name / filename
-        artifact_path.parent.mkdir(parents=True, exist_ok=True)
-        
-        with open(artifact_path, "wb") as f:
-            f.write(data)
+        self._save_atomic(artifact_path, data, mode="wb", is_binary=True)
         
         logger.info(f"Saved binary artifact: {artifact_path}")
         return artifact_path

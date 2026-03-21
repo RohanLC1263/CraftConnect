@@ -1,0 +1,303 @@
+{
+  "artform": "PICHWAI",
+  "tested": 10,
+  "passed": 10,
+  "failed": 0,
+  "pass_rate": 100.0,
+  "avg_score": 83.0,
+  "status": "[PASS] READY",
+  "results": [
+    {
+      "artform": "PICHWAI",
+      "image": "pichwai50.jpg",
+      "mission_id": "qa_pichwai_0_1d8e255a",
+      "timestamp": "2026-03-12T16:20:42.906297",
+      "craft_detected": "CRAFTCLASS.PICHWAI",
+      "correct_craft": true,
+      "listing_title": "Pichwai | Figure | Handmade Painting | Nathdwara Art | Wall Decor Gift",
+      "listing_excerpt": "A figure stands on a lotus flower, playing a flute, surrounded by peacocks and lotus flowers, set against a blue background with pink lotus flowers. This painting is a result of meticulous layering and gold-leaf detailing, showcasing the artisan's skill and devotion. As a Pichwai artwork, it holds s",
+      "full_listing": "Pichwai | Figure | Handmade Painting | Nathdwara Art | Wall Decor Gift\n\nA figure stands on a lotus flower, playing a flute, surrounded by peacocks and lotus flowers, set against a blue background with pink lotus flowers. This painting is a result of meticulous layering and gold-leaf detailing, showcasing the artisan's skill and devotion. As a Pichwai artwork, it holds significant cultural and devotional importance, originating from the sacred town of Nathdwara in Rajasthan, India.\n\nA figure stands on a lotus flower, playing a flute, surrounded by peacocks and lotus flowers, set against a blue background with pink lotus flowers. The figure is adorned with a crown, necklace, earrings, and bracelets, showcasing the artisan's attention to detail. The peacocks and lotus flowers are intricately painted, with layered and dense petals, giving the painting a sense of depth and dimension.\n\nThe artisan's technique and craft are evident in the meticulous layering and gold-leaf detailing, which adds a touch of luxury and sophistication to the painting. The use of natural pigments and gold on cloth or paper is a traditional method, passed down through generations of artisans in Nathdwara.\n\nPichwai is a sacred devotional art form that originated in Nathdwara, Rajasthan, and is directly associated with the Pushti Marg devotional sect. The word Pichwai comes from the Sanskrit pichha (back) and vstra (cloth), meaning that which hangs at the back. These large cloth paintings serve as sacred backdrop hangings behind the Shrinathji idol during svarup seva \u2014 the daily ritual of dressing and presenting the deity.\n\nThe materials used in this painting are traditional, with natural pigments and gold on cloth or paper. The artisan's use of these materials is a testament to their skill and devotion to the craft. The painting is a result of meticulous layering and gold-leaf detailing, which adds a touch of luxury and sophistication to the artwork.\n\nThis Pichwai painting holds significant cultural and devotional importance, as it is a representation of the artisan's devotion to the deity and the tradition of Pichwai art. The painting is a masterpiece of Indian devotional art, showcasing the artisan's skill and craftsmanship. It is a unique and meaningful piece, perfect for those who appreciate the beauty and significance of Pichwai art.",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 20,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 100
+      },
+      "terms_found": [
+        "shrinathji",
+        "nathdwara",
+        "pushti marg",
+        "devotional"
+      ],
+      "terms_missing": [],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "PICHWAI",
+      "image": "pichwai56.jpg",
+      "mission_id": "qa_pichwai_1_724344aa",
+      "timestamp": "2026-03-12T16:20:55.653833",
+      "craft_detected": "CRAFTCLASS.PICHWAI",
+      "correct_craft": true,
+      "listing_title": "Pichwai | Handmade Painting | Nathdwara Art | Wall Decor Gift",
+      "listing_excerpt": "This exquisite Pichwai painting features a white Cow - traditional Pichwai motif, adorned with blue and gold ornaments, surrounded by pink and white Flowers - traditional Pichwai motif and green Leaves - traditional Pichwai motif. The painting is a result of meticulous layering and gold-leaf detaili",
+      "full_listing": "Pichwai | Handmade Painting | Nathdwara Art | Wall Decor Gift\n\nThis exquisite Pichwai painting features a white Cow - traditional Pichwai motif, adorned with blue and gold ornaments, surrounded by pink and white Flowers - traditional Pichwai motif and green Leaves - traditional Pichwai motif. The painting is a result of meticulous layering and gold-leaf detailing, showcasing the artisan's skill and devotion. As a sacred devotional art form, Pichwai originated in Nathdwara, Rajasthan, and is deeply rooted in the Pushti Marg devotional tradition.\n\nThis Pichwai painting is a beautiful representation of the traditional art form, featuring a white Cow - traditional Pichwai motif, adorned with blue and gold ornaments, surrounded by pink and white Flowers - traditional Pichwai motif and green Leaves - traditional Pichwai motif. The painting is set against a red border, with a white center, and is displayed on a wooden stand. The artisan's use of natural pigments and gold on cloth, along with meticulous layering and gold-leaf detailing, showcases their skill and devotion to the craft.\n\nThe painting is a result of the artisan's dedication to their craft, with each element carefully considered to create a beautiful and meaningful piece. The use of traditional Pichwai motifs, such as the Cow - traditional Pichwai motif and Flowers - traditional Pichwai motif, adds to the painting's cultural significance and beauty.\n\nPichwai is a sacred devotional art form that originated in Nathdwara, Rajasthan, and is deeply rooted in the Pushti Marg devotional tradition. The art form is characterized by its use of natural pigments, gold, and meticulous layering, and is often used to depict scenes from the life of Lord Krishna. The Pushti Marg tradition emphasizes direct loving devotion to Lord Krishna, and Pichwai paintings are an integral part of this tradition.\n\nThe materials used in this painting are traditional to the Pichwai art form, with natural pigments and gold on cloth being the primary materials. The artisan's use of these materials, along with their skill and devotion, has resulted in a beautiful and meaningful piece that is both a work of art and a sacred object.\n\nThis Pichwai painting is a meaningful and beautiful addition to any space, and is a testament to the artisan's skill and devotion to their craft. The painting's cultural significance and beauty make it a unique and special piece, and its traditional Pichwai motifs add to its significance and charm.",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 15,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 95
+      },
+      "terms_found": [
+        "nathdwara",
+        "pushti marg",
+        "devotional"
+      ],
+      "terms_missing": [
+        "shrinathji"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "PICHWAI",
+      "image": "pichwai5.jpg",
+      "mission_id": "qa_pichwai_2_8c0f3fc9",
+      "timestamp": "2026-03-12T16:21:21.296269",
+      "craft_detected": "CRAFTCLASS.PICHWAI",
+      "correct_craft": true,
+      "listing_title": "Pichwai | Cow | Handmade Painting | Nathdwara Art | Wall Decor Gift",
+      "listing_excerpt": "This Pichwai painting features a Cow \u2014 traditional Pichwai motif, set against a vibrant yellow background with green leaves and pink flowers. The technique used is natural pigments on cloth, with meticulous layering and gold-leaf detailing. As a sacred devotional art form, Pichwai paintings like thi",
+      "full_listing": "Pichwai | Cow | Handmade Painting | Nathdwara Art | Wall Decor Gift\n\nThis Pichwai painting features a Cow \u2014 traditional Pichwai motif, set against a vibrant yellow background with green leaves and pink flowers. The technique used is natural pigments on cloth, with meticulous layering and gold-leaf detailing. As a sacred devotional art form, Pichwai paintings like this one hold significant cultural and spiritual significance in the Nathdwara tradition.\n\n\nThis Pichwai painting is a beautiful representation of the traditional art form, featuring a Cow \u2014 traditional Pichwai motif, in the foreground. The cow is set against a vibrant yellow background with green Leaves \u2014 traditional Pichwai motif, and pink Flowers \u2014 traditional Pichwai motif, creating a stunning visual effect. The incorporation of Handprints \u2014 cultural/auspicious symbol, in the composition adds a touch of cultural significance to the painting.\n\nThe technique used to create this painting is natural pigments on cloth, with meticulous layering and gold-leaf detailing. This traditional method of painting is a hallmark of Pichwai art, and requires great skill and patience to execute. The result is a beautiful, intricate painting that showcases the artist's craftsmanship.\n\nPichwai is a sacred devotional art form that originated in Nathdwara, Rajasthan. The word Pichwai comes from the Sanskrit pichha (back) and vstra (cloth), meaning that which hangs at the back. These large cloth paintings serve as sacred backdrop hangings behind the Shrinathji idol during svarup seva \u2014 the daily ritual of dressing and presenting the deity.\n\nThe materials used to create this painting are traditional to the Pichwai art form. Natural pigments on cloth are used to create the vibrant colors and intricate details, while gold leaf is used to add a touch of luxury and sophistication. The result is a beautiful, unique painting that is both culturally significant and visually stunning.\n\nThis Pichwai painting is a significant piece of art that holds great cultural and spiritual value. As a representation of the traditional art form, it showcases the skill and craftsmanship of the artist, while also providing a glimpse into the rich cultural heritage of Nathdwara. Whether displayed in a home or a temple, this painting is sure to be a treasured possession, inspiring devotion and appreciation for the beauty of Indian art.",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 15,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 95
+      },
+      "terms_found": [
+        "shrinathji",
+        "nathdwara",
+        "devotional"
+      ],
+      "terms_missing": [
+        "pushti marg"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "PICHWAI",
+      "image": "pichwai41.jpg",
+      "mission_id": "qa_pichwai_3_3b879501",
+      "timestamp": "2026-03-12T16:22:03.053696",
+      "craft_detected": "CRAFTCLASS.PICHWAI",
+      "correct_craft": true,
+      "listing_title": "Pichwai | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Pichwai piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Pichwai | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Pichwai piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "shrinathji",
+        "nathdwara",
+        "pushti marg",
+        "devotional"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "PICHWAI",
+      "image": "pichwai80.jpg",
+      "mission_id": "qa_pichwai_4_a6f98a77",
+      "timestamp": "2026-03-12T16:22:26.714720",
+      "craft_detected": "CRAFTCLASS.PICHWAI",
+      "correct_craft": true,
+      "listing_title": "Pichwai | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Pichwai piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Pichwai | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Pichwai piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "shrinathji",
+        "nathdwara",
+        "pushti marg",
+        "devotional"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "PICHWAI",
+      "image": "pichwai40.jpg",
+      "mission_id": "qa_pichwai_5_1c19d52e",
+      "timestamp": "2026-03-12T16:22:41.640845",
+      "craft_detected": "CRAFTCLASS.KANGRA",
+      "correct_craft": false,
+      "listing_title": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 0,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 60
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "shrinathji",
+        "nathdwara",
+        "pushti marg",
+        "devotional"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "PICHWAI",
+      "image": "pichwai45.jpg",
+      "mission_id": "qa_pichwai_6_adb5f9a1",
+      "timestamp": "2026-03-12T16:23:40.653559",
+      "craft_detected": "CRAFTCLASS.PICHWAI",
+      "correct_craft": true,
+      "listing_title": "Pichwai | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Pichwai piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Pichwai | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Pichwai piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "shrinathji",
+        "nathdwara",
+        "pushti marg",
+        "devotional"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "PICHWAI",
+      "image": "pichwai35.png",
+      "mission_id": "qa_pichwai_7_fd823072",
+      "timestamp": "2026-03-12T16:24:45.260037",
+      "craft_detected": "CRAFTCLASS.PICHWAI",
+      "correct_craft": true,
+      "listing_title": "Pichwai | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Pichwai piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Pichwai | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Pichwai piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "shrinathji",
+        "nathdwara",
+        "pushti marg",
+        "devotional"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "PICHWAI",
+      "image": "pichwai70.jpeg",
+      "mission_id": "qa_pichwai_8_bbeda9d8",
+      "timestamp": "2026-03-12T16:25:48.972985",
+      "craft_detected": "CRAFTCLASS.PICHWAI",
+      "correct_craft": true,
+      "listing_title": "Pichwai | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Pichwai piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Pichwai | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Pichwai piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "shrinathji",
+        "nathdwara",
+        "pushti marg",
+        "devotional"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "PICHWAI",
+      "image": "pichwai83.jpg",
+      "mission_id": "qa_pichwai_9_171209c3",
+      "timestamp": "2026-03-12T16:26:52.840265",
+      "craft_detected": "CRAFTCLASS.PICHWAI",
+      "correct_craft": true,
+      "listing_title": "Pichwai | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Pichwai piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Pichwai | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Pichwai piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "shrinathji",
+        "nathdwara",
+        "pushti marg",
+        "devotional"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    }
+  ]
+}

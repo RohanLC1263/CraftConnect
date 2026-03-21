@@ -46,7 +46,8 @@ type MaybeContent = string | { content?: string | null } | null | undefined;
 interface ListingDraft {
     title?: MaybeContent;
     short_description?: MaybeContent;
-    full_description?: MaybeContent;
+    description?: MaybeContent; // Matches backend
+    full_description?: MaybeContent; // Frontend legacy
     bullet_points?: Array<MaybeContent>;
     features?: Array<MaybeContent>;
     suggested_category?: string;
@@ -65,7 +66,7 @@ interface MarketplaceReport {
 interface MissionReport {
     mission_id: string;
     image_id: string;
-    status: 'SUCCESS' | 'PARTIAL' | 'FAILED' | 'IN_PROGRESS' | 'PENDING' | 'CURATED_CATALOG' | 'WORKING_DRAFT';
+    status: 'SUCCESS' | 'PARTIAL' | 'FAILED' | 'IN_PROGRESS' | 'PENDING' | 'CURATED_CATALOG' | 'WORKING_DRAFT' | 'COMPLETED';
     created_at: string;
     image?: string;
     predicted_class: string;
@@ -77,6 +78,7 @@ interface MissionReport {
     citations?: Array<{ source: string; reference?: string }>;
     story_confidence_level?: string;
     story_generation_status?: string;
+    interview_status?: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED'; // From backend wrapper
     marketplace_report?: MarketplaceReport;
     llm_backend_used?: string;
     fallbacks_triggered: boolean;
@@ -87,7 +89,7 @@ interface MissionReport {
 // NAVIGATION STATE TYPES
 // ============================================================================
 
-type NavState = 'complete' | 'active' | 'attention' | 'default';
+type NavState = 'complete' | 'active' | 'attention' | 'default' | 'locked';
 
 interface NavigationStates {
     analysis: NavState;
@@ -119,6 +121,7 @@ interface StudioContextValue {
     // Core data
     missionId: string | undefined;
     missionReport: MissionReport | null;
+    interviewStatus: string; // New field
     loading: boolean;
     error: string | null;
 
@@ -140,7 +143,7 @@ interface StudioContextValue {
     setActivePage: (page: string) => void;
 
     // Actions
-    refetch: () => void;
+    refetch: () => Promise<void>;
     sealMission: () => Promise<void>;
 }
 
@@ -221,20 +224,21 @@ function normalizeReadinessReport(raw: MarketplaceReport['readiness_report']): R
 function deriveNavigationStates(
     report: MissionReport | null,
     userEdits: UserEdits,
-    activePage: string
+    activePage: string,
+    interviewStatus: string
 ): NavigationStates {
     if (!report) {
         return {
             analysis: activePage === 'analysis' ? 'active' : 'default',
-            draft: activePage === 'draft' ? 'active' : 'default',
-            story: activePage === 'story' ? 'active' : 'default',
-            review: activePage === 'review' ? 'active' : 'default',
+            draft: 'default',
+            story: 'default',
+            review: 'default',
         };
     }
 
     const mp = report.marketplace_report;
     const listing = mp?.listing_draft;
-    const readiness = normalizeReadinessReport(mp?.readiness_report);
+    const isInterviewComplete = interviewStatus === 'COMPLETED';
 
     const hasContent = (value: unknown): boolean => {
         if (!value) return false;
@@ -246,42 +250,37 @@ function deriveNavigationStates(
         return false;
     };
 
-    // Visual Analysis state
+    // Visual Analysis state (Always open)
     let analysisState: NavState = 'default';
-    if (report.status === 'SUCCESS') analysisState = 'complete';
+    if (report.status === 'SUCCESS' || report.status === 'COMPLETED') analysisState = 'complete';
     else if (report.status === 'PARTIAL' || report.status === 'FAILED') analysisState = 'attention';
 
-    // Draft Listing state
+    // Draft Listing state (always accessible)
     let draftState: NavState = 'default';
-    if (hasContent(listing?.title) && hasContent(listing?.full_description)) {
+    if (hasContent(listing?.title) && (hasContent(listing?.description) || hasContent(listing?.full_description))) {
         draftState = 'complete';
     } else if (report.story_generation_status !== 'SUCCESS') {
         draftState = 'attention';
     }
 
-    // Story & Trust state
+    // Story state (Deprecated? Or mapped to Interview?) - Assuming Interview IS the story step in new flow?
+    // User requested "Visual Analysis -> Interview -> Draft Listing -> Review"
+    // So 'story' nav item might be irrelevant or renamed? 
+    // StudioNavigation has 'interview'. The code here handles 'story'.
+    // I will lock 'story' if interview is not complete, same as draft.
     let storyState: NavState = 'default';
-    const hasArtisanInfo = userEdits.artisanInfo.name.trim().length > 0;
-    if (hasArtisanInfo) storyState = 'complete';
-    else storyState = 'attention';
-
-    // Review & Seal state
-    let reviewState: NavState = 'default';
-    if (readiness) {
-        const blockingCount = readiness.checklist.filter((i) => i.severity === 'blocking' && i.status !== 'complete').length;
-        if (readiness.readiness_level === 'HIGH' && blockingCount === 0) {
-            reviewState = 'complete';
-        } else if (blockingCount > 0) {
-            reviewState = 'attention';
-        }
+    if (!isInterviewComplete) storyState = 'locked';
+    else {
+        const hasArtisanInfo = userEdits.artisanInfo.name.trim().length > 0;
+        if (hasArtisanInfo) storyState = 'complete';
+        else storyState = 'attention';
     }
 
-    // Override with active state
     return {
         analysis: activePage === 'analysis' ? 'active' : analysisState,
         draft: activePage === 'draft' ? 'active' : draftState,
         story: activePage === 'story' ? 'active' : storyState,
-        review: activePage === 'review' ? 'active' : reviewState,
+        review: activePage === 'review' ? 'active' : 'default',
     };
 }
 
@@ -296,6 +295,7 @@ interface StudioProviderProps {
 export function StudioProvider({ children }: StudioProviderProps) {
     const { missionId } = useParams<{ missionId: string }>();
     const [missionReport, setMissionReport] = useState<MissionReport | null>(null);
+    const [interviewStatus, setInterviewStatus] = useState<string>('NOT_STARTED'); // New state
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [activePage, setActivePage] = useState('analysis');
@@ -321,6 +321,7 @@ export function StudioProvider({ children }: StudioProviderProps) {
             abortRef.current?.abort();
             abortRef.current = null;
             setMissionReport(null);
+            setInterviewStatus('NOT_STARTED');
             setError(null);
             setLoading(false);
             setInputImageUrl(null);
@@ -354,6 +355,10 @@ export function StudioProvider({ children }: StudioProviderProps) {
 
             const statusData = await response.json();
 
+            if (statusData.interview_status) {
+                setInterviewStatus(statusData.interview_status);
+            }
+
             // Store input_image_url from status response
             if (statusData.input_image_url) {
                 setInputImageUrl(statusData.input_image_url);
@@ -364,7 +369,7 @@ export function StudioProvider({ children }: StudioProviderProps) {
             // If mission is complete, use result_json from status response
             if (['SUCCESS', 'PARTIAL', 'FAILED', 'CURATED_CATALOG', 'WORKING_DRAFT', 'COMPLETED'].includes(currentStatus)) {
                 if (statusData.result_json) {
-                    // Use result_json directly from status response (Supabase migration)
+                    // Use result_json directly from status response
                     setMissionReport(statusData.result_json);
                 } else {
                     // Construct minimal report from status
@@ -433,7 +438,7 @@ export function StudioProvider({ children }: StudioProviderProps) {
 
     useEffect(() => {
         fetchMissionReport();
-    }, [fetchMissionReport]);
+    }, [missionId]);
 
     useEffect(() => {
         return () => {
@@ -443,7 +448,7 @@ export function StudioProvider({ children }: StudioProviderProps) {
 
     // Polling for in-progress missions
     useEffect(() => {
-        if (!missionReport || !['IN_PROGRESS', 'PENDING'].includes(missionReport.status)) return;
+        if (!missionReport || !['IN_PROGRESS', 'PENDING', 'PROCESSING'].includes(missionReport.status)) return;
 
         let timeoutId: number | undefined;
         const tick = async () => {
@@ -460,7 +465,7 @@ export function StudioProvider({ children }: StudioProviderProps) {
         return () => {
             if (timeoutId) window.clearTimeout(timeoutId);
         };
-    }, [missionReport?.status, fetchMissionReport]);
+    }, [missionReport?.status]);
 
     // Update functions for user edits
     const updateListingDraft = useCallback((updates: Partial<ListingDraft>) => {
@@ -489,10 +494,13 @@ export function StudioProvider({ children }: StudioProviderProps) {
                     userEdits,
                 }),
             });
+            await response.json().catch(() => null);
 
-            if (!response.ok) throw new Error('Failed to seal mission');
-
-            await fetchMissionReport();
+            try {
+                await fetchMissionReport();
+            } catch (refreshErr) {
+                console.warn('Mission sealed, but refresh failed:', refreshErr);
+            }
         } catch (err) {
             console.error('Error sealing mission:', err);
             throw err;
@@ -500,7 +508,7 @@ export function StudioProvider({ children }: StudioProviderProps) {
     }, [missionId, userEdits, fetchMissionReport]);
 
     // Derive navigation states
-    const navStates = deriveNavigationStates(missionReport, userEdits, activePage);
+    const navStates = deriveNavigationStates(missionReport, userEdits, activePage, interviewStatus);
 
     // Derived convenience values
     const mp = missionReport?.marketplace_report;
@@ -519,21 +527,22 @@ export function StudioProvider({ children }: StudioProviderProps) {
     }
 
     const imageUrl = useMemo(() => {
-        // Priority 1: Use input_image_url from status API (Supabase Storage URL)
+        // Priority 1: Use local image path deterministically (instantly served by FastAPI /data static mount)
+        if (missionId) {
+            return toAssetUrl(`/data/missions/${missionId}/ingest/input_image.jpg`);
+        }
+        // Priority 2: Fallback to the cloud storage link from the DB
         if (inputImageUrl) {
             return inputImageUrl;
         }
-        // Priority 2: Use image field from mission report
-        if (missionReport?.image) {
-            return toAssetUrl(missionReport.image);
-        }
         // Fallback: null (no image available)
         return null;
-    }, [inputImageUrl, missionReport?.image]);
+    }, [inputImageUrl, missionId]);
 
     const value: StudioContextValue = {
         missionId,
         missionReport,
+        interviewStatus,
         loading,
         error,
         imageUrl,

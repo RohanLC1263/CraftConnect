@@ -34,7 +34,7 @@ class MarketplaceReadinessAgent:
         from app.llm_backends import LLMRouter
         self.llm_router = LLMRouter()
 
-    def run(self, input_data: MarketplaceReadinessInput) -> MarketplaceReadinessReport:
+    async def run(self, input_data: MarketplaceReadinessInput) -> MarketplaceReadinessReport:
         # ... run method implementation ...
         self.logger.info("Starting Marketplace Readiness Analysis (Hardened Mode)")
 
@@ -42,7 +42,7 @@ class MarketplaceReadinessAgent:
         eligibility = self._analyze_eligibility(input_data)
         
         # 2. Checklist Generation (Enriched)
-        checklist = self._generate_checklist(input_data)
+        checklist = await self._generate_checklist(input_data)
         
         # ... rest of run method ...
         metadata_mapping = self._map_metadata(input_data)
@@ -96,7 +96,7 @@ class MarketplaceReadinessAgent:
             "reasoning": reasons
         }
 
-    def _generate_checklist(self, input_data: MarketplaceReadinessInput) -> List[ReadinessChecklistItem]:
+    async def _generate_checklist(self, input_data: MarketplaceReadinessInput) -> List[ReadinessChecklistItem]:
         """Generate deterministic readiness checklist with rationale and impact."""
         checklist = []
         
@@ -131,7 +131,7 @@ class MarketplaceReadinessAgent:
                 f"Analyze this story: {input_data.validated_story}\n"
                 "What ONE key selling point is missing compared to a great Amazon listing? (e.g. Dimensions, Care, Origin). Keep it under 10 words."
             )
-            specific_gap = self._quick_llm(prompt)
+            specific_gap = await self._quick_llm(prompt)
             if specific_gap:
                 fix_advice = f"Add details about: {specific_gap}"
 
@@ -196,9 +196,9 @@ class MarketplaceReadinessAgent:
 
         return checklist
 
-    def _quick_llm(self, prompt: str) -> str:
+    async def _quick_llm(self, prompt: str) -> str:
         try:
-            resp, _, _ = self.llm_router.generate_with_fallback(prompt, max_tokens=30, temperature=0.3)
+            resp, _, _ = await self.llm_router.generate_with_fallback(prompt, max_tokens=30, temperature=0.3)
             if resp.get("status") == "SUCCESS":
                 return resp.get("text", "").strip().replace('"', '')
         except Exception:

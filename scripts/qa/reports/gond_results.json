@@ -1,0 +1,291 @@
+{
+  "artform": "GOND",
+  "tested": 10,
+  "passed": 10,
+  "failed": 0,
+  "pass_rate": 100.0,
+  "avg_score": 90.0,
+  "status": "[PASS] READY",
+  "results": [
+    {
+      "artform": "GOND",
+      "image": "gond15.jpg",
+      "mission_id": "qa_gond_0_99331fe9",
+      "timestamp": "2026-03-12T16:49:16.056937",
+      "craft_detected": "CRAFTCLASS.GOND",
+      "correct_craft": true,
+      "listing_title": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "gond"
+      ],
+      "terms_missing": [
+        "madhya pradesh"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "GOND",
+      "image": "gond42.jpg",
+      "mission_id": "qa_gond_1_4a7f8135",
+      "timestamp": "2026-03-12T16:50:20.246505",
+      "craft_detected": "CRAFTCLASS.GOND",
+      "correct_craft": true,
+      "listing_title": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "gond"
+      ],
+      "terms_missing": [
+        "madhya pradesh"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "GOND",
+      "image": "gond68.jpg",
+      "mission_id": "qa_gond_2_f3ffe0b0",
+      "timestamp": "2026-03-12T16:51:25.114750",
+      "craft_detected": "CRAFTCLASS.GOND",
+      "correct_craft": true,
+      "listing_title": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "gond"
+      ],
+      "terms_missing": [
+        "madhya pradesh"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "GOND",
+      "image": "gond60.jpg",
+      "mission_id": "qa_gond_3_c1071836",
+      "timestamp": "2026-03-12T16:52:28.210569",
+      "craft_detected": "CRAFTCLASS.GOND",
+      "correct_craft": true,
+      "listing_title": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "gond"
+      ],
+      "terms_missing": [
+        "madhya pradesh"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "GOND",
+      "image": "gond76.jpeg",
+      "mission_id": "qa_gond_4_c81e78de",
+      "timestamp": "2026-03-12T16:53:32.384953",
+      "craft_detected": "CRAFTCLASS.GOND",
+      "correct_craft": true,
+      "listing_title": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "gond"
+      ],
+      "terms_missing": [
+        "madhya pradesh"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "GOND",
+      "image": "gond12.png",
+      "mission_id": "qa_gond_5_9d4de70d",
+      "timestamp": "2026-03-12T16:54:36.638049",
+      "craft_detected": "CRAFTCLASS.GOND",
+      "correct_craft": true,
+      "listing_title": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "gond"
+      ],
+      "terms_missing": [
+        "madhya pradesh"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "GOND",
+      "image": "gond55.jpg",
+      "mission_id": "qa_gond_6_6fa85834",
+      "timestamp": "2026-03-12T16:55:41.420123",
+      "craft_detected": "CRAFTCLASS.GOND",
+      "correct_craft": true,
+      "listing_title": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "gond"
+      ],
+      "terms_missing": [
+        "madhya pradesh"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "GOND",
+      "image": "gond80.jpg",
+      "mission_id": "qa_gond_7_e5e490a3",
+      "timestamp": "2026-03-12T16:56:44.711895",
+      "craft_detected": "CRAFTCLASS.GOND",
+      "correct_craft": true,
+      "listing_title": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "gond"
+      ],
+      "terms_missing": [
+        "madhya pradesh"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "GOND",
+      "image": "gond99.png",
+      "mission_id": "qa_gond_8_340c867d",
+      "timestamp": "2026-03-12T16:57:49.040582",
+      "craft_detected": "CRAFTCLASS.GOND",
+      "correct_craft": true,
+      "listing_title": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "gond"
+      ],
+      "terms_missing": [
+        "madhya pradesh"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "GOND",
+      "image": "gond79.jpg",
+      "mission_id": "qa_gond_9_940fdf46",
+      "timestamp": "2026-03-12T16:58:52.680612",
+      "craft_detected": "CRAFTCLASS.GOND",
+      "correct_craft": true,
+      "listing_title": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Gond | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Gond piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "gond"
+      ],
+      "terms_missing": [
+        "madhya pradesh"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    }
+  ]
+}

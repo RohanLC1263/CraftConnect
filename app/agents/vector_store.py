@@ -7,10 +7,51 @@ No API costs, runs entirely offline.
 
 import logging
 import json
+import hashlib
+import math
+import os
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
+
+
+class LocalHashEmbeddingFunction:
+    """Deterministic, download-free fallback embeddings for offline Docker startup."""
+
+    def __init__(self, dimension: int = 384):
+        self.dimension = dimension
+
+    def name(self) -> str:
+        return f"local_hash_{self.dimension}"
+
+    def __call__(self, input):
+        texts = list(input) if isinstance(input, (list, tuple)) else [input]
+        embeddings = []
+
+        for text in texts:
+            content = str(text or "").strip().lower()
+            vector = [0.0] * self.dimension
+            tokens = content.split() or [content or "__empty__"]
+
+            for token in tokens:
+                digest = hashlib.sha256(token.encode("utf-8")).digest()
+                for offset in range(0, len(digest), 4):
+                    chunk = digest[offset:offset + 4]
+                    if len(chunk) < 4:
+                        continue
+                    value = int.from_bytes(chunk, "big", signed=False)
+                    index = value % self.dimension
+                    sign = -1.0 if value & 1 else 1.0
+                    vector[index] += sign
+
+            norm = math.sqrt(sum(component * component for component in vector))
+            if norm:
+                vector = [component / norm for component in vector]
+
+            embeddings.append(vector)
+
+        return embeddings
 
 
 class ChromaVectorStore:
@@ -26,6 +67,7 @@ class ChromaVectorStore:
         self.collection_name = collection_name
         self.persist_directory = Path(persist_directory)
         self.persist_directory.mkdir(parents=True, exist_ok=True)
+        self.embedding_mode = "sentence_transformer"
 
         self.client = None
         self.collection = None
@@ -39,9 +81,23 @@ class ChromaVectorStore:
             from chromadb.config import Settings
             from chromadb.utils import embedding_functions
 
-            embedding_fn = embedding_functions.SentenceTransformerEmbeddingFunction(
-                model_name="all-MiniLM-L6-v2"
-            )
+            embedding_fn = None
+            if os.getenv("CRAFTCONNECT_EMBEDDING_MODE", "").strip().lower() == "hash":
+                self.embedding_mode = "hash"
+                embedding_fn = LocalHashEmbeddingFunction()
+                logger.warning("Using hash-based fallback embeddings for ChromaDB")
+            else:
+                try:
+                    embedding_fn = embedding_functions.SentenceTransformerEmbeddingFunction(
+                        model_name="all-MiniLM-L6-v2"
+                    )
+                except Exception as embedding_error:
+                    self.embedding_mode = "hash"
+                    embedding_fn = LocalHashEmbeddingFunction()
+                    logger.warning(
+                        "Falling back to hash embeddings because sentence-transformer init failed: %s",
+                        embedding_error,
+                    )
 
             # Try new API (v0.4+)
             if hasattr(chromadb, 'PersistentClient'):
@@ -56,13 +112,16 @@ class ChromaVectorStore:
                 )
 
             self.collection = self.client.get_or_create_collection(
-                name=self.collection_name,
+                name=self.collection_name if self.embedding_mode == "sentence_transformer" else f"{self.collection_name}_hash",
                 embedding_function=embedding_fn,
-                metadata={"description": "Heritage craft knowledge base"},
+                metadata={
+                    "description": "Heritage craft knowledge base",
+                    "embedding_mode": self.embedding_mode,
+                },
             )
 
             logger.info(
-                f"ChromaDB ready: {self.collection.count()} documents"
+                f"ChromaDB ready: {self.collection.count()} documents (mode={self.embedding_mode})"
             )
 
         except ImportError as e:

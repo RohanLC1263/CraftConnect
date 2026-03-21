@@ -32,9 +32,9 @@ class GroqBackend(LLMBackend):
         if self.api_key:
             try:
                 logger.info("Attempting to import Groq SDK...")
-                from groq import Groq
+                from groq import AsyncGroq
                 logger.info("Groq SDK imported successfully, creating client...")
-                self.client = Groq(api_key=self.api_key)
+                self.client = AsyncGroq(api_key=self.api_key)
                 logger.info(f"✓ GroqBackend initialized successfully with model: {self.model_name}")
             except Exception as e:
                 logger.error(f"✗ GroqBackend init failed: {e}", exc_info=True)
@@ -42,14 +42,14 @@ class GroqBackend(LLMBackend):
         else:
             logger.warning("✗ GroqBackend: No API key provided (GROQ_API_KEY not set)")
     
-    def generate(
+    async def generate(
         self,
         prompt: str,
         max_tokens: int = 500,
         temperature: float = 0.3,
         **kwargs
     ) -> Dict[str, Any]:
-        """Generate text using Groq API"""
+        """Generate text using Groq API (Async)"""
         if not self.client:
             return self._error_response("NOT_CONFIGURED", "Groq API key not configured")
         
@@ -57,7 +57,7 @@ class GroqBackend(LLMBackend):
         
         try:
             # Generate using chat completion format
-            response = self.client.chat.completions.create(
+            response = await self.client.chat.completions.create(
                 model=self.model_name,
                 messages=[
                     {"role": "user", "content": prompt}
@@ -100,8 +100,8 @@ class GroqBackend(LLMBackend):
             logger.error(f"Groq generation failed: {error_type} - {e}")
             return self._error_response(error_type, str(e))
     
-    def health_check(self) -> bool:
-        """Fast health check for Groq availability"""
+    async def health_check(self) -> bool:
+        """Fast health check for Groq availability (Async)"""
         return self.client is not None
     
     def get_backend_name(self) -> str:

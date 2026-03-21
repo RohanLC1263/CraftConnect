@@ -1,0 +1,291 @@
+{
+  "artform": "MADHUBANI",
+  "tested": 10,
+  "passed": 10,
+  "failed": 0,
+  "pass_rate": 100.0,
+  "avg_score": 80.0,
+  "status": "[PASS] READY",
+  "results": [
+    {
+      "artform": "MADHUBANI",
+      "image": "madhubani79.jpg",
+      "mission_id": "qa_madhubani_0_873de3b6",
+      "timestamp": "2026-03-12T16:27:56.223005",
+      "craft_detected": "CRAFTCLASS.MADHUBANI",
+      "correct_craft": true,
+      "listing_title": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "mithila",
+        "kachni",
+        "bharni"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "MADHUBANI",
+      "image": "madhubani47.jpg",
+      "mission_id": "qa_madhubani_1_031b1d36",
+      "timestamp": "2026-03-12T16:29:00.003364",
+      "craft_detected": "CRAFTCLASS.MADHUBANI",
+      "correct_craft": true,
+      "listing_title": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "mithila",
+        "kachni",
+        "bharni"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "MADHUBANI",
+      "image": "madhubani58.png",
+      "mission_id": "qa_madhubani_2_49f19e35",
+      "timestamp": "2026-03-12T16:30:04.496672",
+      "craft_detected": "CRAFTCLASS.MADHUBANI",
+      "correct_craft": true,
+      "listing_title": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "mithila",
+        "kachni",
+        "bharni"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "MADHUBANI",
+      "image": "madhubani46.jpg",
+      "mission_id": "qa_madhubani_3_ea2cc277",
+      "timestamp": "2026-03-12T16:31:08.587736",
+      "craft_detected": "CRAFTCLASS.MADHUBANI",
+      "correct_craft": true,
+      "listing_title": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "mithila",
+        "kachni",
+        "bharni"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "MADHUBANI",
+      "image": "madhubani42.jpg",
+      "mission_id": "qa_madhubani_4_98f2fd48",
+      "timestamp": "2026-03-12T16:32:13.476841",
+      "craft_detected": "CRAFTCLASS.MADHUBANI",
+      "correct_craft": true,
+      "listing_title": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "mithila",
+        "kachni",
+        "bharni"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "MADHUBANI",
+      "image": "madhubani65.jpg",
+      "mission_id": "qa_madhubani_5_7628f3b8",
+      "timestamp": "2026-03-12T16:33:16.937456",
+      "craft_detected": "CRAFTCLASS.MADHUBANI",
+      "correct_craft": true,
+      "listing_title": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "mithila",
+        "kachni",
+        "bharni"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "MADHUBANI",
+      "image": "madhubani63.jpg",
+      "mission_id": "qa_madhubani_6_61c51208",
+      "timestamp": "2026-03-12T16:34:21.305429",
+      "craft_detected": "CRAFTCLASS.MADHUBANI",
+      "correct_craft": true,
+      "listing_title": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "mithila",
+        "kachni",
+        "bharni"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "MADHUBANI",
+      "image": "madhubani85.jpeg",
+      "mission_id": "qa_madhubani_7_97117e73",
+      "timestamp": "2026-03-12T16:35:24.640176",
+      "craft_detected": "CRAFTCLASS.MADHUBANI",
+      "correct_craft": true,
+      "listing_title": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "mithila",
+        "kachni",
+        "bharni"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "MADHUBANI",
+      "image": "madhubani52.jpeg",
+      "mission_id": "qa_madhubani_8_df59649a",
+      "timestamp": "2026-03-12T16:36:28.848843",
+      "craft_detected": "CRAFTCLASS.MADHUBANI",
+      "correct_craft": true,
+      "listing_title": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "mithila",
+        "kachni",
+        "bharni"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "MADHUBANI",
+      "image": "madhubani78.jpg",
+      "mission_id": "qa_madhubani_9_c12cf905",
+      "timestamp": "2026-03-12T16:37:33.118214",
+      "craft_detected": "CRAFTCLASS.MADHUBANI",
+      "correct_craft": true,
+      "listing_title": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Madhubani | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Madhubani piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 80
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "mithila",
+        "kachni",
+        "bharni"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    }
+  ]
+}

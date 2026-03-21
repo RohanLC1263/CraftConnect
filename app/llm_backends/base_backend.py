@@ -19,7 +19,7 @@ class LLMBackend(ABC):
     """
     
     @abstractmethod
-    def generate(
+    async def generate(
         self,
         prompt: str,
         max_tokens: int = 500,
@@ -27,7 +27,7 @@ class LLMBackend(ABC):
         **kwargs
     ) -> Dict[str, Any]:
         """
-        Generate text from prompt.
+        Generate text from prompt (Async).
         
         Returns:
             {
@@ -42,9 +42,9 @@ class LLMBackend(ABC):
         pass
     
     @abstractmethod
-    def health_check(self) -> bool:
+    async def health_check(self) -> bool:
         """
-        Fast, non-blocking health check.
+        Fast, non-blocking health check (Async).
         
         Returns:
             True if backend is available, False otherwise

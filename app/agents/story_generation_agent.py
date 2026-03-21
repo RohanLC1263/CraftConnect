@@ -89,9 +89,9 @@ class StoryGenerationAgent(BaseAgent):
         
         return True, None
     
-    def execute(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
+    async def execute(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Execute story generation
+        Execute story generation (Async)
         
         Returns:
             {
@@ -107,6 +107,7 @@ class StoryGenerationAgent(BaseAgent):
         rag_retrieval_uri = inputs["rag_retrieval_uri"]
         output_length = inputs.get("output_length", "medium")
         tone = inputs.get("tone", "informative")
+        confirmed_facts = inputs.get("confirmed_facts")
         
         # Load RAG retrieval
         with open(rag_retrieval_uri, "r", encoding="utf-8") as f:
@@ -127,8 +128,8 @@ class StoryGenerationAgent(BaseAgent):
             )
         else:
             # Generate story
-            story_output = self._generate_story(
-                image_id, rag_retrieval, output_length, tone
+            story_output = await self._generate_story(
+                image_id, rag_retrieval, output_length, tone, confirmed_facts
             )
         
         # Save artifact
@@ -260,12 +261,13 @@ class StoryGenerationAgent(BaseAgent):
             truncated.append(truncated_r)
         return truncated
 
-    def _generate_story(
+    async def _generate_story(
         self,
         image_id: str,
         rag_retrieval: Any,
         output_length: str,
-        tone: str
+        tone: str,
+        confirmed_facts: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """
         Generate story using LLM
@@ -328,10 +330,32 @@ class StoryGenerationAgent(BaseAgent):
             "Remember: each paragraph must contain at least one [SOURCE_ID] citation (bracket-only, e.g., [MAD-004]).\n"
         )
 
+        # Build grounding constraint
+        grounding_constraint = ""
+
+        if confirmed_facts:
+            confirmed_present = confirmed_facts.get("confirmed_present", [])
+            visible_chars = confirmed_facts.get("visible_characters", [])
+            
+            if confirmed_present or visible_chars:
+                grounding_constraint = (
+                    "\n\nCRITICAL VISUAL CONSTRAINTS — MUST FOLLOW:\n"
+                    "These elements are confirmed present in this specific artwork by direct image analysis:\n"
+                    f"CONFIRMED PRESENT: {', '.join(confirmed_present)}\n"
+                    f"VISIBLE FIGURES: {', '.join(visible_chars)}\n\n"
+                    "ABSOLUTE RULES:\n"
+                    "1. Only describe visual elements from CONFIRMED PRESENT list above.\n"
+                    "2. Do NOT mention Radha, gopis, cows, Yamuna river, or any figures or elements not in CONFIRMED PRESENT unless the artisan explicitly mentioned them in interview.\n"
+                    "3. The confirmed facts override your knowledge of what this artform typically contains.\n"
+                    "4. This specific painting may not contain all typical elements of this artform — describe only what is confirmed present.\n\n"
+                )
+
+        full_prompt += grounding_constraint
+
         base_prompt = full_prompt
         
         # Call LLM Router with automatic fallback
-        llm_response, backend_used, fallback_reason = self.llm_router.generate_with_fallback(
+        llm_response, backend_used, fallback_reason = await self.llm_router.generate_with_fallback(
             prompt=base_prompt,
             max_tokens=800,
             temperature=0.4
@@ -363,7 +387,7 @@ class StoryGenerationAgent(BaseAgent):
         if not is_valid:
             self.logger.warning(f"Validation failed: {errors}")
             # Retry once with stricter prompt
-            retry_response = self._retry_generation(
+            retry_response = await self._retry_generation(
                 craft_name, rag_retrieval, output_length, tone, decision_type, base_prompt
             )
             
@@ -400,7 +424,7 @@ class StoryGenerationAgent(BaseAgent):
             "agent_version": self.AGENT_VERSION
         }
     
-    def _retry_generation(
+    async def _retry_generation(
         self,
         craft_name: str,
         rag_retrieval: Any,
@@ -419,7 +443,7 @@ class StoryGenerationAgent(BaseAgent):
         # First get the short answer to repair
         initial_prompt = base_prompt + "\n\nREMINDER: You MUST cite sources using bracket-only tags like [MAD-004]. Do NOT invent any information."
         
-        llm_response, backend_used, fallback_reason = self.llm_router.generate_with_fallback(
+        llm_response, backend_used, fallback_reason = await self.llm_router.generate_with_fallback(
             prompt=initial_prompt,
             max_tokens=800,
             temperature=0.4
@@ -488,7 +512,7 @@ class StoryGenerationAgent(BaseAgent):
         self.logger.info(f"Repair prompt stats: repair_prompt_chars={len(full_prompt)}")
 
         # Generate repaired response
-        repair_response, repair_backend, repair_fallback = self.llm_router.generate_with_fallback(
+        repair_response, repair_backend, repair_fallback = await self.llm_router.generate_with_fallback(
             prompt=full_prompt,
             max_tokens=800,
             temperature=0.4

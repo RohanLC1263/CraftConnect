@@ -71,7 +71,7 @@ export function ExplainToolbar({ text, className = "" }: ExplainToolbarProps) {
         setPlaying(true);
 
         try {
-            const res = await fetch("http://localhost:8000/api/explain/tts", {
+            const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/explain/tts`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ text: textToRead, language })
@@ -79,7 +79,7 @@ export function ExplainToolbar({ text, className = "" }: ExplainToolbarProps) {
             const data = await res.json();
 
             if (data.audio_url) {
-                const audio = new Audio("http://localhost:8000" + data.audio_url);
+                const audio = new Audio(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}` + data.audio_url);
                 audioRef.current = audio;
                 audio.onended = () => {
                     setPlaying(false);
@@ -105,7 +105,7 @@ export function ExplainToolbar({ text, className = "" }: ExplainToolbarProps) {
         setExplanation(null);
 
         try {
-            const res = await fetch("http://localhost:8000/api/explain/text", {
+            const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/explain/text`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -128,7 +128,7 @@ export function ExplainToolbar({ text, className = "" }: ExplainToolbarProps) {
         setSafetyAnalysis(null);
 
         try {
-            const res = await fetch("http://localhost:8000/api/explain/safety", {
+            const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/explain/safety`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({

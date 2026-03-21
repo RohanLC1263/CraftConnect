@@ -14,6 +14,10 @@ export default defineConfig(({ mode }) => {
         "@": path.resolve(__dirname, "./src"),
       },
     },
+    build: {
+      outDir: path.resolve(__dirname, "../app/frontend_dist"),
+      emptyOutDir: true,
+    },
     server: {
       proxy: {
         "/api": {

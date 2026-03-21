@@ -24,40 +24,45 @@ VOICE_MAP = {
 }
 
 # LOCKED PROMPTS (Best reconstruction based on requirements if originals missing)
-INCOMING_TRANSLATION_PROMPT = """TASK: Translate this incoming customer message from English to {target_language}.
-CONTEXT: An artisan is receiving a query about their craft on the CraftConnect marketplace.
-REQUIREMENTS:
-1. Translate the meaning accurately.
-2. Use cultural nuances appropriate for {target_language} speakers.
-3. If the message is rude/spam, flag it in the metadata (do not translate rudesse directly if offensive).
-4. Output JSON only.
+INCOMING_TRANSLATION_PROMPT = """You are a marketplace translation engine.
+Translate the customer message from English to {target_language}.
 
-MESSAGE: "{text}"
+Rules:
+- Return exactly one JSON object and nothing else.
+- Do not add explanations, bullet points, markdown fences, labels, or notes.
+- Keep the translation natural, concise, and faithful to the original meaning.
+- detected_intent must be one of: inquiry, complaint, praise, spam.
+- tone must be one of: neutral, positive, negative.
+- If the message is rude or spammy, keep translated_text brief and safe for an artisan to read.
 
-OUTPUT FORMAT:
+Message: {text_json}
+
+Return this exact JSON shape:
 {{
-    "translated_text": "...",
-    "detected_intent": "inquiry|complaint|praise|spam",
-    "tone": "neutral|positive|negative"
+  "translated_text": "...",
+  "detected_intent": "inquiry|complaint|praise|spam",
+  "tone": "neutral|positive|negative"
 }}
 """
 
-OUTGOING_REPLY_PROMPT = """TASK: Translate and refine this artisan's reply from {source_language} to Professional English.
-CONTEXT: An artisan is replying to a customer on CraftConnect.
-REQUIREMENTS:
-1. Translate the core meaning accurately.
-2. Refine the tone to be "Commerce-Safe" (Polite, Confident, Professional).
-3. Fix grammar and clarity.
-4. Ensure it sounds natural for a premium marketplace.
-5. Output JSON only.
+OUTGOING_REPLY_PROMPT = """You are a marketplace translation engine.
+Translate the artisan's reply from {source_language} to polished professional English.
 
-MESSAGE: "{text}"
+Rules:
+- Return exactly one JSON object and nothing else.
+- Do not add explanations, bullet points, markdown fences, labels, or notes outside the JSON.
+- Keep the meaning faithful to the original.
+- Make the English clear, polite, and concise.
+- original_tone should be a short label like neutral, warm, apologetic, confident, or urgent.
+- refinement_notes should be short and practical, not an essay.
 
-OUTPUT FORMAT:
+Message: {text_json}
+
+Return this exact JSON shape:
 {{
-    "final_english_text": "...",
-    "original_tone": "...",
-    "refinement_notes": "..."
+  "final_english_text": "...",
+  "original_tone": "...",
+  "refinement_notes": "..."
 }}
 """
 
@@ -126,7 +131,7 @@ class ConversationAgent(BaseAgent):
         if mode == "understand":
             target_lang = inputs.get("target_language", "Hindi")
             # 1. Translate
-            result = self._handle_understand(text, target_lang)
+            result = await self._handle_understand(text, target_lang)
             
             # 2. TTS (Optional but recommended for accessibility)
             translated_text = result.get("translated_text", "")
@@ -137,11 +142,9 @@ class ConversationAgent(BaseAgent):
                     
             return result
             
-            return result
-            
         elif mode == "reply":
             source_lang = inputs.get("source_language", "Hindi")
-            return self._handle_reply(text, source_lang)
+            return await self._handle_reply(text, source_lang)
 
         elif mode == "transcribe":
             # Just return the transcribed text (already processed by STT block above)
@@ -153,20 +156,30 @@ class ConversationAgent(BaseAgent):
         else:
             raise ValueError(f"Invalid mode: {mode}")
 
-    def _handle_understand(self, text: str, target_lang: str) -> Dict[str, Any]:
+    async def _handle_understand(self, text: str, target_lang: str) -> Dict[str, Any]:
         """Handle incoming customer message (En -> Native)"""
         prompt = INCOMING_TRANSLATION_PROMPT.format(
             target_language=target_lang,
-            text=text
+            text_json=json.dumps(text, ensure_ascii=False)
         )
         
-        response, _, _ = self.llm_router.generate_with_fallback(
+        response, _, _ = await self.llm_router.generate_for_translation(
             prompt=prompt,
-            max_tokens=400,
-            temperature=0.2
+            max_tokens=180,
+            temperature=0.0
         )
         
-        result = self._parse_llm_json(response)
+        result = self._parse_llm_json(response, mode="understand")
+        
+        # Retry once if translation text is empty or raw unparsed text
+        if not result.get("translated_text") or result.get("translated_text") == response.get("text", "").strip():
+            logger.warning("ConversationAgent: JSON parse failed on first attempt, retrying...")
+            response, _, _ = await self.llm_router.generate_for_translation(
+                prompt=prompt,
+                max_tokens=180,
+                temperature=0.1
+            )
+            result = self._parse_llm_json(response, mode="understand")
         
         return {
             "mode": "understand",
@@ -179,20 +192,30 @@ class ConversationAgent(BaseAgent):
             }
         }
 
-    def _handle_reply(self, text: str, source_lang: str) -> Dict[str, Any]:
+    async def _handle_reply(self, text: str, source_lang: str) -> Dict[str, Any]:
         """Handle outgoing artisan reply (Native -> Pro English)"""
         prompt = OUTGOING_REPLY_PROMPT.format(
             source_language=source_lang,
-            text=text
+            text_json=json.dumps(text, ensure_ascii=False)
         )
         
-        response, _, _ = self.llm_router.generate_with_fallback(
+        response, _, _ = await self.llm_router.generate_for_translation(
             prompt=prompt,
-            max_tokens=400,
-            temperature=0.2
+            max_tokens=180,
+            temperature=0.0
         )
         
-        result = self._parse_llm_json(response)
+        result = self._parse_llm_json(response, mode="reply")
+        
+        # Retry once if translation text is empty or raw unparsed text
+        if not result.get("final_english_text") or result.get("final_english_text") == response.get("text", "").strip():
+            logger.warning("ConversationAgent: JSON parse failed on first attempt, retrying...")
+            response, _, _ = await self.llm_router.generate_for_translation(
+                prompt=prompt,
+                max_tokens=180,
+                temperature=0.1
+            )
+            result = self._parse_llm_json(response, mode="reply")
         
         return {
             "mode": "reply",
@@ -219,7 +242,7 @@ class ConversationAgent(BaseAgent):
         output_dir = Path(f"{data_dir}/missions/{mission_id}/audio")
         output_dir.mkdir(parents=True, exist_ok=True)
         
-        filename = f"tts_{hash(text) % 10000}.mp3"
+        filename = f"tts_{hash(text) % 100000}_{mission_id[:8]}.mp3"
         output_path = output_dir / filename
         
         if output_path.exists():
@@ -260,14 +283,83 @@ class ConversationAgent(BaseAgent):
         logger.error(f"TTS Generation completely failed for text: {text[:20]}...")
         return None
 
-    def _parse_llm_json(self, response: Dict[str, Any]) -> Dict[str, Any]:
-        """Helper to parse JSON from LLM response"""
+    def _extract_first_json_object(self, text: str) -> Optional[str]:
+        """Extract the first balanced JSON object from noisy LLM output."""
+        start = text.find("{")
+        if start == -1:
+            return None
+
+        depth = 0
+        in_string = False
+        escape = False
+
+        for idx in range(start, len(text)):
+            ch = text[idx]
+
+            if escape:
+                escape = False
+                continue
+
+            if ch == "\\" and in_string:
+                escape = True
+                continue
+
+            if ch == '"':
+                in_string = not in_string
+                continue
+
+            if in_string:
+                continue
+
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    return text[start:idx + 1]
+
+        return None
+
+    def _parse_llm_json(self, response: Dict[str, Any], mode: str) -> Dict[str, Any]:
+        """Parse the structured portion of the LLM response and normalize keys."""
         text = response.get("text", "{}")
-        try:
-            # Clean markdown code blocks if present
-            text = text.replace("```json", "").replace("```", "").strip()
-            return json.loads(text)
-        except json.JSONDecodeError:
-            logger.warning(f"Failed to parse LLM JSON: {text[:100]}...")
-            # Fallback for plain text response
-            return {"translated_text": text, "final_english_text": text}
+        text = text.replace("```json", "").replace("```", "").strip()
+
+        candidates = [text]
+        extracted = self._extract_first_json_object(text)
+        if extracted and extracted != text:
+            candidates.insert(0, extracted)
+
+        parsed: Dict[str, Any] = {}
+        for candidate in candidates:
+            try:
+                parsed = json.loads(candidate)
+                break
+            except json.JSONDecodeError:
+                continue
+
+        if parsed:
+            if mode == "understand":
+                return {
+                    "translated_text": str(parsed.get("translated_text", "")).strip(),
+                    "detected_intent": str(parsed.get("detected_intent", "inquiry")).strip().lower() or "inquiry",
+                    "tone": str(parsed.get("tone", "neutral")).strip().lower() or "neutral",
+                }
+            return {
+                "final_english_text": str(parsed.get("final_english_text", "")).strip(),
+                "original_tone": str(parsed.get("original_tone", "neutral")).strip() or "neutral",
+                "refinement_notes": str(parsed.get("refinement_notes", "")).strip(),
+            }
+
+        logger.warning(f"Failed to parse LLM JSON: {text[:200]}...")
+        if mode == "understand":
+            return {
+                "translated_text": text,
+                "detected_intent": "inquiry",
+                "tone": "neutral",
+            }
+        return {
+            "final_english_text": text,
+            "original_tone": "neutral",
+            "refinement_notes": "",
+        }

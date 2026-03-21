@@ -1,4 +1,4 @@
-﻿# Byte-compiled / optimized / DLL files
+# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
 *$py.class
@@ -161,3 +161,40 @@ gcloud_service_account.json
 
 # Interview audio recordings (artisan answers should not be committed)
 audio/answers/
+
+# Archive (local only, never publish)
+_archive/
+
+# Logs
+*.txt
+debug_*.txt
+gen_log*.txt
+out*.txt
+
+# Model files
+*.onnx
+*.onnx.data
+*.pth
+*.ckpt
+*.bin
+*.safetensors
+
+# Datasets
+Painting dataset/
+paintings_v1/
+paintings_v1.zip
+datasets/
+models/
+checkpoints/
+
+# Runtime artifacts
+temp_uploads/
+test_chroma_db/
+app/frontend_dist/
+
+# Python
+*.pyo
+.venv/
+
+# Local model files (uploaded to HuggingFace separately)
+_local_models/

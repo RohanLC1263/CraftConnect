@@ -17,7 +17,7 @@ PyJWT==2.8.0
 prometheus-client==0.20.0
 
 # ===================== Database & Vector Store =====================
-chromadb==0.4.24
+chromadb==1.5.2
 redis==5.0.3
 
 # ===================== Data Handling & Science =====================
@@ -31,6 +31,7 @@ google-cloud-aiplatform==1.73.0
 google-cloud-storage==2.18.2
 google-cloud-texttospeech==2.16.4
 google-generativeai==0.8.3
+boto3>=1.42,<1.43
 
 # ===================== LLM & NLP =====================
 groq>=0.9.0
@@ -57,6 +58,7 @@ faster-whisper>=1.0.0
 # ===================== Visualization =====================
 matplotlib==3.9.2
 altair==5.4.1
+reportlab>=4.0
 
 # ===================== Security & Sanitization =====================
 bleach==6.1.0

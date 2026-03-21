@@ -1,9 +1,9 @@
-import { useLocation, Link } from 'react-router-dom';
+﻿import { useLocation, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 function NavItem({ to, label, isActive }: { to: string; label: string; isActive: boolean }) {
     return (
         <Link to={to} className="group relative flex items-center justify-center py-4 w-full">
-            {/* Label - Rotated Vertical with "Underline" (Side border) */}
             <span
                 className={`
           font-serif tracking-[0.1em] uppercase whitespace-nowrap
@@ -24,15 +24,15 @@ function NavItem({ to, label, isActive }: { to: string; label: string; isActive:
 
 export function NavigationSpine() {
     const location = useLocation();
-    // const { t } = useTranslation(); // Removed for hardcoding test
+    const { t } = useTranslation();
 
     const LOCATIONS = [
-        { path: '/studio', label: 'Studio' },
-        { path: '/collection', label: 'Private Collection' },
-        { path: '/selling-your-work', label: 'Selling Your Work' },
+        { path: '/studio', label: t('nav.studio') },
+        { path: '/collection', label: t('nav.collection') },
+        { path: '/conversation', label: t('nav.translator') },
+        { path: '/selling-your-work', label: t('nav.tutorial') },
     ];
 
-    // Simple active check
     const isActive = (path: string) => {
         if (path === '/studio') {
             return location.pathname === '/' ||
@@ -44,7 +44,6 @@ export function NavigationSpine() {
 
     return (
         <>
-            {/* Desktop Vertical Spine - Dark Premium */}
             <nav
                 className="
           hidden md:flex fixed left-0 top-0 h-screen w-20 
@@ -68,7 +67,6 @@ export function NavigationSpine() {
                 </div>
             </nav>
 
-            {/* Mobile Header Fallback */}
             <nav className="md:hidden fixed top-0 w-full bg-[#0F172A] z-40 border-b border-white/10 text-white">
                 <div className="flex items-center justify-between px-6 py-4">
                     <span className="font-serif text-2xl text-white">CraftConnect</span>
@@ -77,3 +75,5 @@ export function NavigationSpine() {
         </>
     );
 }
+
+

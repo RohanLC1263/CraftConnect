@@ -66,7 +66,7 @@ class AuthValidatorAgent(BaseAgent):
         
         return True, None
     
-    def execute(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
+    async def execute(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
         """
         Execute authenticity validation.
         

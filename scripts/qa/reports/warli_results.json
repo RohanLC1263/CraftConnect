@@ -1,0 +1,301 @@
+{
+  "artform": "WARLI",
+  "tested": 10,
+  "passed": 10,
+  "failed": 0,
+  "pass_rate": 100.0,
+  "avg_score": 86.0,
+  "status": "[PASS] READY",
+  "results": [
+    {
+      "artform": "WARLI",
+      "image": "warli29.webp",
+      "mission_id": "qa_warli_0_a555613d",
+      "timestamp": "2026-03-12T16:38:36.377034",
+      "craft_detected": "CRAFTCLASS.WARLI",
+      "correct_craft": true,
+      "listing_title": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "warli"
+      ],
+      "terms_missing": [
+        "maharashtra",
+        "tribal"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "WARLI",
+      "image": "warli60.jpeg",
+      "mission_id": "qa_warli_1_9fb13ac7",
+      "timestamp": "2026-03-12T16:39:40.811153",
+      "craft_detected": "CRAFTCLASS.WARLI",
+      "correct_craft": true,
+      "listing_title": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "warli"
+      ],
+      "terms_missing": [
+        "maharashtra",
+        "tribal"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "WARLI",
+      "image": "warli4.jpg",
+      "mission_id": "qa_warli_2_5938ce4c",
+      "timestamp": "2026-03-12T16:40:44.626137",
+      "craft_detected": "CRAFTCLASS.WARLI",
+      "correct_craft": true,
+      "listing_title": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "warli"
+      ],
+      "terms_missing": [
+        "maharashtra",
+        "tribal"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "WARLI",
+      "image": "1620464275767_WAR0512_1313__83301.1687167405.jpg",
+      "mission_id": "qa_warli_3_f860887d",
+      "timestamp": "2026-03-12T16:41:47.706306",
+      "craft_detected": "CRAFTCLASS.WARLI",
+      "correct_craft": true,
+      "listing_title": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "warli"
+      ],
+      "terms_missing": [
+        "maharashtra",
+        "tribal"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "WARLI",
+      "image": "warli64.jpg",
+      "mission_id": "qa_warli_4_6913ae48",
+      "timestamp": "2026-03-12T16:42:51.946506",
+      "craft_detected": "CRAFTCLASS.WARLI",
+      "correct_craft": true,
+      "listing_title": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "warli"
+      ],
+      "terms_missing": [
+        "maharashtra",
+        "tribal"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "WARLI",
+      "image": "warli95.jpg",
+      "mission_id": "qa_warli_5_8d7afa56",
+      "timestamp": "2026-03-12T16:43:55.677062",
+      "craft_detected": "CRAFTCLASS.WARLI",
+      "correct_craft": true,
+      "listing_title": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "warli"
+      ],
+      "terms_missing": [
+        "maharashtra",
+        "tribal"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "WARLI",
+      "image": "warli46.jpg",
+      "mission_id": "qa_warli_6_905d84bc",
+      "timestamp": "2026-03-12T16:44:59.556304",
+      "craft_detected": "CRAFTCLASS.WARLI",
+      "correct_craft": true,
+      "listing_title": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "warli"
+      ],
+      "terms_missing": [
+        "maharashtra",
+        "tribal"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "WARLI",
+      "image": "warli42.jpg",
+      "mission_id": "qa_warli_7_d489c0f1",
+      "timestamp": "2026-03-12T16:46:03.548709",
+      "craft_detected": "CRAFTCLASS.WARLI",
+      "correct_craft": true,
+      "listing_title": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "warli"
+      ],
+      "terms_missing": [
+        "maharashtra",
+        "tribal"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "WARLI",
+      "image": "warli35.jpg",
+      "mission_id": "qa_warli_8_f33b3166",
+      "timestamp": "2026-03-12T16:47:07.670400",
+      "craft_detected": "CRAFTCLASS.WARLI",
+      "correct_craft": true,
+      "listing_title": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "warli"
+      ],
+      "terms_missing": [
+        "maharashtra",
+        "tribal"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "WARLI",
+      "image": "warli92.jpg",
+      "mission_id": "qa_warli_9_f951a995",
+      "timestamp": "2026-03-12T16:48:11.590146",
+      "craft_detected": "CRAFTCLASS.WARLI",
+      "correct_craft": true,
+      "listing_title": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Warli | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Warli piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "warli"
+      ],
+      "terms_missing": [
+        "maharashtra",
+        "tribal"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    }
+  ]
+}

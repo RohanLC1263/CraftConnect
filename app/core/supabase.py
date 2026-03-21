@@ -1,9 +1,19 @@
-
+import logging
 import os
-from supabase import create_client, Client
+from typing import Any
+
+logger = logging.getLogger(__name__)
+
+try:
+    from supabase import create_client, Client
+except ImportError:  # pragma: no cover - depends on environment
+    create_client = None  # type: ignore[assignment]
+    Client = Any  # type: ignore[misc,assignment]
+
 
 url: str = os.environ.get("SUPABASE_URL", "")
 key: str = os.environ.get("SUPABASE_KEY", "")
+
 
 def _normalize_supabase_url(raw: str) -> str:
     """
@@ -24,19 +34,28 @@ def _normalize_supabase_url(raw: str) -> str:
     # supabase-py expects the base URL without a trailing slash.
     return value.rstrip("/")
 
+
+class _UnavailableSupabaseClient:
+    def __init__(self, reason: str):
+        self._reason = reason
+
+    def __getattr__(self, _name: str):
+        raise RuntimeError(self._reason)
+
+
 url = _normalize_supabase_url(url)
 
-# Client for service_role usage (if needed) or general access
-# For now, we use public anon key for basic ops, but we might need service_role for admin tasks
-# The user environment variable should probably be SUPABASE_SERVICE_ROLE_KEY if we want to bypass RLS in orchestrator?
-# The Requirement says "Backend orchestrates agents... writes agent results".
-# The backend likely needs a SERVICE_ROLE key to write results if the user is not present in context?
-# But here we are processing a request FROM a user, so we can use RLS with the user's token (forwarding it).
-# However, for simplicity, we often use service_role in backend agents.
-# Let's stick to standard key for now, warn if missing.
-
-if not url or not key:
-    # Don't crash on import, but warn. main.py startup check will enforce.
-    pass
-
-supabase: Client = create_client(url, key)
+if create_client is None:
+    supabase = _UnavailableSupabaseClient(
+        "supabase package is not installed. Install dependencies from requirements.txt"
+    )
+elif not url or not key:
+    supabase = _UnavailableSupabaseClient(
+        "SUPABASE_URL/SUPABASE_KEY are not configured. Set environment variables before starting backend."
+    )
+else:
+    try:
+        supabase: Client = create_client(url, key)
+    except Exception as e:  # pragma: no cover - external client init
+        logger.exception("Failed to initialize Supabase client")
+        supabase = _UnavailableSupabaseClient(f"Supabase client init failed: {e}")

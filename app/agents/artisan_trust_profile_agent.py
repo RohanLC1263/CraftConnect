@@ -62,7 +62,7 @@ class ArtisanTrustProfileAgent:
         from app.llm_backends import LLMRouter
         self.llm_router = LLMRouter()
 
-    def analyze(self, craft_identity: str, artisan_inputs: Dict[str, Any] = {}, story_text: str = "") -> ArtisanTrustProfile:
+    async def analyze(self, craft_identity: str, artisan_inputs: Dict[str, Any] = {}, story_text: str = "") -> ArtisanTrustProfile:
         self.logger.info(f"Generating Trust Profile for {craft_identity}")
         
         # 1. Safety Checks (Disallowed Terms)
@@ -75,7 +75,7 @@ class ArtisanTrustProfileAgent:
         badges, badge_trace = self._derive_badges(craft_identity, artisan_inputs)
         
         # 4. Build Sections (Hybrid)
-        sections = self._build_profile_sections(craft_identity, artisan_inputs, story_text)
+        sections = await self._build_profile_sections(craft_identity, artisan_inputs, story_text)
         
         # 5. Marketplace Flags
         flags, flag_trace = self._generate_flags(craft_identity, artisan_inputs, badges)
@@ -164,7 +164,7 @@ class ArtisanTrustProfileAgent:
             
         return badges, trace
 
-    def _build_profile_sections(self, craft_id: str, inputs: Dict[str, Any], story_text: str):
+    async def _build_profile_sections(self, craft_id: str, inputs: Dict[str, Any], story_text: str):
         sections = []
         meta = CRAFT_METADATA_DB.get(craft_id.lower(), {})
         
@@ -190,7 +190,7 @@ class ArtisanTrustProfileAgent:
                 f"Task: Write a 1-sentence cultural context about the region '{region}' for this craft.\n"
                 "Keep it under 20 words. Focus on why this region matters."
             )
-            enriched = self._quick_llm(prompt)
+            enriched = await self._quick_llm(prompt)
             if enriched:
                 region_content = f"{region}\n\n{enriched}"
 
@@ -214,7 +214,7 @@ class ArtisanTrustProfileAgent:
                 f"Task: Write a 1-sentence technical detail about '{technique}' used in this craft.\n"
                 "Keep it under 20 words. Focus on the skill involved."
             )
-            enriched = self._quick_llm(prompt)
+            enriched = await self._quick_llm(prompt)
             if enriched:
                 tech_content = f"{technique}\n\n{enriched}"
 
@@ -239,9 +239,9 @@ class ArtisanTrustProfileAgent:
         
         return sections
 
-    def _quick_llm(self, prompt: str) -> Optional[str]:
+    async def _quick_llm(self, prompt: str) -> Optional[str]:
         try:
-            resp, _, _ = self.llm_router.generate_with_fallback(prompt, max_tokens=60, temperature=0.3)
+            resp, _, _ = await self.llm_router.generate_with_fallback(prompt, max_tokens=60, temperature=0.3)
             if resp.get("status") == "SUCCESS":
                 return resp.get("text", "").strip().replace('"', '')
         except Exception as e:

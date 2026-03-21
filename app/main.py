@@ -7,7 +7,12 @@ import time
 import logging
 from pathlib import Path
 from typing import List, Optional, Any
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    def load_dotenv(*_args, **_kwargs):
+        """Fallback when python-dotenv is unavailable."""
+        return False
 
 # Load environment variables FIRST, before any other imports
 load_dotenv()
@@ -18,7 +23,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 
-# Define Logger
+# Observability Configuration
+from app.core.logging_utils import configure_logging
+from app.middleware.observability import ObservabilityMiddleware
+
+# Define Logger (Configured in lifespan or immediately)
+# Configure JSON logging immediately
+configure_logging()
 logger = logging.getLogger(__name__)
 
 from app.api.gemini_observability import log_gemini_call
@@ -52,17 +63,21 @@ async def lifespan(app: FastAPI):
         logging.error(f"DATA_DIR validation failed: {msg}")
         raise RuntimeError(msg)
     logging.info(msg)
-    
+
+    # Ensure interview SQLite schema exists in the active data directory.
+    from app.database.interview_db import init_database as init_interview_database
+    init_interview_database()
+
     # Validate Gemini config
     try:
         validate_gemini_config()
     except Exception as e:
         logging.warning(f"Gemini config validation failed (diagnostics may not work): {e}")
-    
+
     # Initialize orchestrator
     try:
         logging.info("Initializing Agent System...")
-        
+
         # Lazy Import Agents HERE to prevent top-level blocking
         from app.agents.mission_orchestrator import MissionOrchestratorAgent
         from craft_classifier_agent.agent import CraftClassifierAgent
@@ -75,23 +90,25 @@ async def lifespan(app: FastAPI):
         from app.agents.listing_content_assistant import ListingContentAssistant
         from app.agents.marketplace_readiness_agent import MarketplaceReadinessAgent
         from app.agents.market_agent import MarketIntelligenceAgent
+        from app.agents.visual_grounding_agent import VisualGroundingAgent
 
         # 1. Instantiate Core Agents
         classifier = CraftClassifierAgent()
         rag = RAGRetrieverAgent()
         story = StoryGenerationAgent()
-        
+
         packager = PackagerAgent()
         auth = AuthValidatorAgent()
-        
+
         # 2. Instantiate Optional/New Agents
         agent_logger = logging.getLogger("agent_init")
-        
+
         img_qual = ImageQualityAgent(logger=agent_logger)
         trust = ArtisanTrustProfileAgent(logger=agent_logger)
         listing = ListingContentAssistant(logger=agent_logger)
         readiness = MarketplaceReadinessAgent(logger=agent_logger)
         market = MarketIntelligenceAgent()
+        visual_grounding = VisualGroundingAgent()
 
         # 3. Inject into Orchestrator
         orchestrator_instance = MissionOrchestratorAgent(
@@ -104,18 +121,26 @@ async def lifespan(app: FastAPI):
             artisan_trust_agent=trust,
             listing_assistant=listing,
             marketplace_agent=readiness,
-            market_agent=market
+            market_agent=market,
+            visual_grounding_agent=visual_grounding
         )
-        
+
         global_state.orchestrator = orchestrator_instance
         logging.info("MissionOrchestratorAgent initialized successfully")
     except Exception as e:
         import traceback
+
         logging.error(f"CRITICAL: Failed to initialize MissionOrchestratorAgent: {e}")
         logging.error(traceback.format_exc())
-    
+        allow_degraded = os.getenv("ALLOW_DEGRADED_STARTUP", "false").strip().lower() in {"1", "true", "yes"}
+        if not allow_degraded:
+            raise RuntimeError(
+                "MissionOrchestratorAgent initialization failed. "
+                "Set ALLOW_DEGRADED_STARTUP=true only for emergency diagnostics."
+            ) from e
+
     yield
-    
+
     # Cleanup (if any)
     logging.info("Shutting down Agent System...")
 
@@ -176,6 +201,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Add Observability Middleware
+app.add_middleware(ObservabilityMiddleware)
+
 # Data directory - Configurable
 DATA_DIR = os.getenv("CRAFTCONNECT_DATA_DIR", "data")
 
@@ -205,24 +233,28 @@ async def start_mission(
     if not file.filename:
         raise HTTPException(status_code=400, detail="Filename missing")
     
+
+    safe_filename = Path(file.filename).name
+    if not safe_filename:
+        raise HTTPException(status_code=400, detail="Invalid filename")
     # Create DB Record (Sync)
     try:
-        mission_id = await mission_service.create_mission_record(user.user_id, f"Analysis of {file.filename}")
+        mission_id = await mission_service.create_mission_record(user.user_id, f"Analysis of {safe_filename}")
     except Exception as e:
         logger.exception(f"CRITICAL: Failed to create mission record")
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise HTTPException(status_code=500, detail="Database error while creating mission")
 
     # Save Upload to Temp (Sync read for safety)
     try:
         temp_dir = Path("data/temp") / mission_id
         temp_dir.mkdir(parents=True, exist_ok=True)
-        local_path = temp_dir / file.filename
+        local_path = temp_dir / safe_filename
         
         with open(local_path, "wb") as f:
             shutil.copyfileobj(file.file, f)
     except Exception as e:
         logger.exception(f"CRITICAL: Failed to save temp file")
-        raise HTTPException(status_code=500, detail=f"File save error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to store uploaded file")
 
     # Upload Input to Storage & Update DB (Sync)
     try:
@@ -230,7 +262,7 @@ async def start_mission(
     except Exception as e:
         logger.exception(f"CRITICAL: Failed to upload initial image")
         # Note: We could cleanup here, but failure here means 500 anyway.
-        raise HTTPException(status_code=500, detail=f"Failed to upload image: {e}")
+        raise HTTPException(status_code=500, detail="Failed to upload mission input image")
 
     # Enqueue Background Task (Processing Only)
     background_tasks.add_task(

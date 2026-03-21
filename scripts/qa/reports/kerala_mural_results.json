@@ -1,0 +1,269 @@
+{
+  "artform": "KERALA_MURAL",
+  "tested": 10,
+  "passed": 6,
+  "failed": 4,
+  "pass_rate": 60.0,
+  "avg_score": 68.0,
+  "status": "[WARN] REVIEW",
+  "results": [
+    {
+      "artform": "KERALA_MURAL",
+      "image": "kerala71.jpg",
+      "mission_id": "qa_kerala_mural_0_73ad05d5",
+      "timestamp": "2026-03-12T16:59:56.293123",
+      "craft_detected": "CRAFTCLASS.KERALA_MURAL",
+      "correct_craft": true,
+      "listing_title": null,
+      "listing_excerpt": null,
+      "full_listing": null,
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 0,
+        "no_hallucination": 0,
+        "buyer_appeal": 0,
+        "overall": 20
+      },
+      "terms_found": [],
+      "terms_missing": [],
+      "contamination_found": [],
+      "pass_fail": false,
+      "error": null
+    },
+    {
+      "artform": "KERALA_MURAL",
+      "image": "kerala92.jpg",
+      "mission_id": "qa_kerala_mural_1_8a2e875b",
+      "timestamp": "2026-03-12T17:02:37.923136",
+      "craft_detected": "CRAFTCLASS.KERALA_MURAL",
+      "correct_craft": true,
+      "listing_title": null,
+      "listing_excerpt": null,
+      "full_listing": null,
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 0,
+        "no_hallucination": 0,
+        "buyer_appeal": 0,
+        "overall": 20
+      },
+      "terms_found": [],
+      "terms_missing": [],
+      "contamination_found": [],
+      "pass_fail": false,
+      "error": null
+    },
+    {
+      "artform": "KERALA_MURAL",
+      "image": "kerala55.jpg",
+      "mission_id": "qa_kerala_mural_2_ffbf8e06",
+      "timestamp": "2026-03-12T17:04:43.314927",
+      "craft_detected": "CRAFTCLASS.KERALA_MURAL",
+      "correct_craft": true,
+      "listing_title": null,
+      "listing_excerpt": null,
+      "full_listing": null,
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 0,
+        "no_hallucination": 0,
+        "buyer_appeal": 0,
+        "overall": 20
+      },
+      "terms_found": [],
+      "terms_missing": [],
+      "contamination_found": [],
+      "pass_fail": false,
+      "error": null
+    },
+    {
+      "artform": "KERALA_MURAL",
+      "image": "kerala45.jpg",
+      "mission_id": "qa_kerala_mural_3_55bcbc2c",
+      "timestamp": "2026-03-12T17:06:45.972981",
+      "craft_detected": "CRAFTCLASS.KERALA_MURAL",
+      "correct_craft": true,
+      "listing_title": null,
+      "listing_excerpt": null,
+      "full_listing": null,
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 0,
+        "no_contamination": 0,
+        "no_hallucination": 0,
+        "buyer_appeal": 0,
+        "overall": 20
+      },
+      "terms_found": [],
+      "terms_missing": [],
+      "contamination_found": [],
+      "pass_fail": false,
+      "error": null
+    },
+    {
+      "artform": "KERALA_MURAL",
+      "image": "kerala20.jpg",
+      "mission_id": "qa_kerala_mural_4_1d095b34",
+      "timestamp": "2026-03-12T17:08:48.345600",
+      "craft_detected": "CRAFTCLASS.KERALA_MURAL",
+      "correct_craft": true,
+      "listing_title": "Kerala Mural | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kerala Mural piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian a",
+      "full_listing": "Kerala Mural | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kerala Mural piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 20,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 100
+      },
+      "terms_found": [
+        "kerala",
+        "mural"
+      ],
+      "terms_missing": [],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KERALA_MURAL",
+      "image": "kerala15.jpg",
+      "mission_id": "qa_kerala_mural_5_a3030111",
+      "timestamp": "2026-03-12T17:09:29.965932",
+      "craft_detected": "CRAFTCLASS.KERALA_MURAL",
+      "correct_craft": true,
+      "listing_title": "Kerala Mural | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kerala Mural piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian a",
+      "full_listing": "Kerala Mural | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kerala Mural piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 20,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 100
+      },
+      "terms_found": [
+        "kerala",
+        "mural"
+      ],
+      "terms_missing": [],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KERALA_MURAL",
+      "image": "kerala44.jpg",
+      "mission_id": "qa_kerala_mural_6_0a33d766",
+      "timestamp": "2026-03-12T17:09:47.245454",
+      "craft_detected": "CRAFTCLASS.KERALA_MURAL",
+      "correct_craft": true,
+      "listing_title": "Kerala Mural | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kerala Mural piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian a",
+      "full_listing": "Kerala Mural | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kerala Mural piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 20,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 100
+      },
+      "terms_found": [
+        "kerala",
+        "mural"
+      ],
+      "terms_missing": [],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KERALA_MURAL",
+      "image": "kerala72.jpg",
+      "mission_id": "qa_kerala_mural_7_cd0fecbd",
+      "timestamp": "2026-03-12T17:10:04.668587",
+      "craft_detected": "CRAFTCLASS.KERALA_MURAL",
+      "correct_craft": true,
+      "listing_title": "Kerala Mural | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kerala Mural piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian a",
+      "full_listing": "Kerala Mural | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kerala Mural piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 20,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 100
+      },
+      "terms_found": [
+        "kerala",
+        "mural"
+      ],
+      "terms_missing": [],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KERALA_MURAL",
+      "image": "kerala17.jpg",
+      "mission_id": "qa_kerala_mural_8_facf0c4c",
+      "timestamp": "2026-03-12T17:10:41.872997",
+      "craft_detected": "CRAFTCLASS.KERALA_MURAL",
+      "correct_craft": true,
+      "listing_title": "Kerala Mural | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kerala Mural piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian a",
+      "full_listing": "Kerala Mural | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kerala Mural piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 20,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 100
+      },
+      "terms_found": [
+        "kerala",
+        "mural"
+      ],
+      "terms_missing": [],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KERALA_MURAL",
+      "image": "kerala42.jpg",
+      "mission_id": "qa_kerala_mural_9_14f98f9b",
+      "timestamp": "2026-03-12T17:11:45.340440",
+      "craft_detected": "CRAFTCLASS.KERALA_MURAL",
+      "correct_craft": true,
+      "listing_title": "Kerala Mural | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kerala Mural piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian a",
+      "full_listing": "Kerala Mural | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kerala Mural piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 20,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 100
+      },
+      "terms_found": [
+        "kerala",
+        "mural"
+      ],
+      "terms_missing": [],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    }
+  ]
+}

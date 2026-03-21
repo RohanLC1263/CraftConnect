@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { useTranslation } from "react-i18next";
+﻿import { useState } from "react"
+import { useTranslation } from "react-i18next"
 import {
     Globe,
     ShoppingBag,
@@ -205,14 +205,14 @@ export function DigitalizationGuide({ storyText, listingTitle, socialCaption }: 
                                                 onClick={() => handleCopy(channel.copyableContent, channel.id)}
                                             >
                                                 {copiedItem === channel.id ? (
-                                                    <><Check className="w-3 h-3 mr-1" /> Copied</>
+                                                    <><Check className="w-3 h-3 mr-1" /> {t("report.copied")}</>
                                                 ) : (
-                                                    <><Copy className="w-3 h-3 mr-1" /> Copy</>
+                                                    <><Copy className="w-3 h-3 mr-1" /> {t("report.copy")}</>
                                                 )}
                                             </Button>
                                         </div>
                                         <p className="text-xs text-stone-600 line-clamp-2">
-                                            {typeof channel.copyableContent === 'string'
+                                            {typeof channel.copyableContent === "string"
                                                 ? channel.copyableContent
                                                 : (channel.copyableContent as any)?.content || ""}
                                         </p>

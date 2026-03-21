@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import List, Dict, Any, Optional
 
 from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi.responses import FileResponse
 from app.core.auth import get_current_user, AuthenticatedUser
 from app.core.supabase import supabase
 
@@ -16,6 +17,22 @@ from app.core.supabase import supabase
 router = APIRouter()
 logger = logging.getLogger("studio_read")
 DATA_DIR = os.getenv("CRAFTCONNECT_DATA_DIR", "data")
+
+
+def _get_mission_record(mission_id: str) -> Optional[Dict[str, Any]]:
+    try:
+        response = (
+            supabase
+            .table("missions")
+            .select("id, status, title, input_image_url, result_json")
+            .eq("id", mission_id)
+            .execute()
+        )
+        if response.data:
+            return response.data[0]
+    except Exception as e:
+        logger.warning("Failed to fetch mission %s from Supabase: %s", mission_id, e)
+    return None
 
 @router.get("/api/missions")
 async def list_missions(user: AuthenticatedUser = Depends(get_current_user)):
@@ -72,6 +89,9 @@ async def get_mission_status(mission_id: str, user: AuthenticatedUser = Depends(
             
         status = mission["status"].upper() # PENDING, PROCESSING, COMPLETED
         
+        # Check interview status
+        interview_status = _get_interview_status_for_mission(mission_id, user.user_id)
+        
         agents = []
         result_json = mission.get("result_json")
         if status == "COMPLETED" and result_json:
@@ -82,6 +102,7 @@ async def get_mission_status(mission_id: str, user: AuthenticatedUser = Depends(
         return {
             "global_status": status,
             "status": status, # Legacy compat
+            "interview_status": interview_status, # NEW
             "agents": agents,
             "input_image_url": mission.get("input_image_url"),
             "result_json": result_json  # Include full result for frontend
@@ -91,6 +112,69 @@ async def get_mission_status(mission_id: str, user: AuthenticatedUser = Depends(
     except Exception as e:
         logger.error(f"Status check failed: {e}")
         raise HTTPException(status_code=500, detail="Status check failed")
+
+# Helper to check interview status without heavier imports
+def _get_interview_status_for_mission(mission_id: str, artisan_id: str) -> str:
+    """
+    Check if there is a COMPLETED interview session for this artisan.
+    Note: Current schema links interview to artisan_id, not mission_id explicitly.
+    So we check if the artisan has a completed session created recently (or linked via answer generation).
+    
+    Actually, to be strict, we should check if this specific mission has data/interviews/...
+    But since we are using SQLite, we can check the interview_sessions table.
+    We'll assume the most recent completed session for this artisan is relevant if we don't have explicit link.
+    
+    TODO: Add explicit mission_id to interview_sessions table in future schema update.
+    For now, we check if the artisan has ANY completed interview.
+    """
+    try:
+        import sqlite3
+        import os
+        from pathlib import Path
+        
+        DATA_DIR = Path(os.getenv("CRAFTCONNECT_DATA_DIR", "data"))
+        DB_PATH = str(DATA_DIR / "craftconnect.db")
+        
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        
+        # Check for completed session for this artisan
+        cursor.execute("""
+            SELECT status, completed_at 
+            FROM interview_sessions 
+            WHERE artisan_id = ? AND status = 'completed'
+            ORDER BY completed_at DESC 
+            LIMIT 1
+        """, (artisan_id,))
+        
+        row = cursor.fetchone()
+        conn.close()
+        
+        if row:
+            return "COMPLETED"
+            
+        # Check for in-progress
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT status 
+            FROM interview_sessions 
+            WHERE artisan_id = ? AND status = 'in_progress'
+            ORDER BY created_at DESC 
+            LIMIT 1
+        """, (artisan_id,))
+        row = cursor.fetchone()
+        conn.close()
+        
+        if row:
+            return "IN_PROGRESS"
+            
+    except Exception as e:
+        print(f"Interview status check failed: {e}")
+        pass
+        
+    return "NOT_STARTED"
 
 @router.get("/api/mission/{mission_id}/report")
 async def get_mission_report(mission_id: str):
@@ -127,9 +211,180 @@ async def get_mission_report(mission_id: str):
         except Exception:
             pass
 
+    mission = None
+    if not report_data or not os.path.isdir(mission_dir):
+        mission = _get_mission_record(mission_id)
+        if mission:
+            report_data = report_data or (mission.get("result_json") or {})
+            if mission.get("input_image_url"):
+                img_path = mission["input_image_url"]
+
+    if not report_data and mission is None:
+        raise HTTPException(status_code=404, detail="Mission not found")
+
     return {
         "mission_id": mission_id,
         "bundle_url": bundle_path,
         "input_image": img_path,
         "report": report_data
     }
+
+
+@router.get("/api/mission/{mission_id}/interview/latest")
+async def get_latest_interview(mission_id: str):
+    """
+    Get the latest completed interview session for a mission,
+    formatted for listing generation.
+    """
+    import sqlite3
+    import os
+    from pathlib import Path
+
+    DATA_DIR = Path(os.getenv("CRAFTCONNECT_DATA_DIR", "data"))
+    DB_PATH = str(DATA_DIR / "craftconnect.db")
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    try:
+        # Find latest completed session.
+        # Sessions link via artisan_id (no explicit mission_id column yet).
+        # Get the most recent completed session overall.
+        cursor.execute("""
+            SELECT session_id
+            FROM interview_sessions
+            WHERE status = 'completed'
+            ORDER BY completed_at DESC
+            LIMIT 1
+        """)
+        session = cursor.fetchone()
+
+        if not session:
+            return {"interview_data": {}}
+
+        session_id = session[0]
+
+        # Get answers joined with questions for category info
+        cursor.execute("""
+            SELECT
+                q.category,
+                q.order_index,
+                a.english_translation,
+                a.confidence_score
+            FROM interview_answers a
+            JOIN interview_questions q
+                ON a.question_id = q.id
+            WHERE a.session_id = ?
+            ORDER BY q.order_index ASC
+        """, (session_id,))
+
+        answers = cursor.fetchall()
+
+        formatted_answers = [
+            {
+                "question": row[0],
+                "answer": row[2],
+                "english": row[2],
+                "confidence": row[3]
+            }
+            for row in answers
+            if row[2]
+        ]
+
+        return {
+            "interview_data": {
+                "answers": formatted_answers,
+                "session_id": session_id
+            }
+        }
+
+    finally:
+        conn.close()
+
+
+@router.get("/api/mission/{mission_id}/report/pdf")
+async def get_mission_report_pdf(mission_id: str):
+    """
+    Generate and return a professional PDF report for the mission.
+    Reads mission_report.json + listing/draft.json + input image,
+    generates an A4 PDF, and returns it as a file download.
+    """
+    import tempfile
+
+    mission_dir = os.path.join(DATA_DIR, "missions", mission_id)
+    mission_dir_exists = os.path.isdir(mission_dir)
+
+    report_data = {}
+    if mission_dir_exists:
+        report_path = os.path.join(mission_dir, "mission_report.json")
+        if os.path.exists(report_path):
+            try:
+                with open(report_path, "r", encoding="utf-8") as f:
+                    report_data = json.load(f)
+            except Exception as e:
+                raise HTTPException(status_code=500, detail=f"Failed to read report: {e}")
+
+    mission = None
+    if not report_data:
+        mission = _get_mission_record(mission_id)
+        if not mission:
+            raise HTTPException(status_code=404, detail="Mission not found")
+        report_data = mission.get("result_json") or {}
+
+    if not report_data:
+        raise HTTPException(status_code=404, detail="Mission report not found")
+
+    craft_identity = report_data.get("predicted_class", "UNKNOWN")
+
+    # Load listing draft
+    listing_draft = {}
+    if mission_dir_exists:
+        draft_path = os.path.join(mission_dir, "listing", "draft.json")
+        if os.path.exists(draft_path):
+            try:
+                with open(draft_path, "r", encoding="utf-8") as f:
+                    listing_draft = json.load(f)
+            except Exception:
+                pass
+
+    # If no draft.json, try to extract from marketplace_report in mission_report
+    if not listing_draft:
+        mp = report_data.get("marketplace_report", {})
+        listing_draft = mp.get("listing_draft", {}) or report_data.get("listing_draft", {})
+
+    # Find image
+    image_path = None
+    if mission_dir_exists:
+        for candidate in [
+            os.path.join(mission_dir, "ingest", "input_image.jpg"),
+            os.path.join(mission_dir, "ingest", "input_image.png"),
+            os.path.join(mission_dir, "artifacts", "input_image.jpg"),
+        ]:
+            if os.path.exists(candidate):
+                image_path = candidate
+                break
+
+    # Generate PDF
+    from app.services.pdf_generator import generate_artisan_report_pdf
+
+    pdf_dir = os.path.join(mission_dir, "reports") if mission_dir_exists else os.path.join(DATA_DIR, "report_cache", mission_id)
+    os.makedirs(pdf_dir, exist_ok=True)
+    output_path = os.path.join(pdf_dir, "artisan_report.pdf")
+
+    try:
+        generate_artisan_report_pdf(
+            mission_id=mission_id,
+            image_path=image_path or "",
+            craft_identity=craft_identity,
+            listing_draft=listing_draft,
+            output_path=output_path,
+        )
+    except Exception as e:
+        logger.exception("PDF generation failed")
+        raise HTTPException(status_code=500, detail=f"PDF generation failed: {e}")
+
+    return FileResponse(
+        output_path,
+        media_type="application/pdf",
+        filename=f"CraftConnect_Report_{mission_id[:8]}.pdf",
+    )
+

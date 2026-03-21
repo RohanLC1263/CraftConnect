@@ -1,0 +1,289 @@
+{
+  "artform": "KALIGHAT",
+  "tested": 10,
+  "passed": 10,
+  "failed": 0,
+  "pass_rate": 100.0,
+  "avg_score": 84.0,
+  "status": "[PASS] READY",
+  "results": [
+    {
+      "artform": "KALIGHAT",
+      "image": "kalighat159.jpg",
+      "mission_id": "qa_kalighat_0_fd8d4667",
+      "timestamp": "2026-03-12T17:43:49.454989",
+      "craft_detected": "CRAFTCLASS.KALIGHAT",
+      "correct_craft": true,
+      "listing_title": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "kalighat"
+      ],
+      "terms_missing": [
+        "kolkata"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KALIGHAT",
+      "image": "kalighat22.jpg",
+      "mission_id": "qa_kalighat_1_e75528be",
+      "timestamp": "2026-03-12T17:44:48.120787",
+      "craft_detected": "CRAFTCLASS.KALIGHAT",
+      "correct_craft": true,
+      "listing_title": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "kalighat"
+      ],
+      "terms_missing": [
+        "kolkata"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KALIGHAT",
+      "image": "kalighat186.jpg",
+      "mission_id": "qa_kalighat_2_66cb19e0",
+      "timestamp": "2026-03-12T17:45:57.815473",
+      "craft_detected": "CRAFTCLASS.KALIGHAT",
+      "correct_craft": true,
+      "listing_title": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "kalighat"
+      ],
+      "terms_missing": [
+        "kolkata"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KALIGHAT",
+      "image": "kalighat171.jpg",
+      "mission_id": "qa_kalighat_3_4852047d",
+      "timestamp": "2026-03-12T17:47:02.682817",
+      "craft_detected": "CRAFTCLASS.KALIGHAT",
+      "correct_craft": true,
+      "listing_title": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "kalighat"
+      ],
+      "terms_missing": [
+        "kolkata"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KALIGHAT",
+      "image": "kalighat105.jpg",
+      "mission_id": "qa_kalighat_4_668ae31a",
+      "timestamp": "2026-03-12T17:48:06.465773",
+      "craft_detected": "CRAFTCLASS.KALIGHAT",
+      "correct_craft": true,
+      "listing_title": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "kalighat"
+      ],
+      "terms_missing": [
+        "kolkata"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KALIGHAT",
+      "image": "kalighat87.jpg",
+      "mission_id": "qa_kalighat_5_bba5703a",
+      "timestamp": "2026-03-12T17:49:10.632634",
+      "craft_detected": "CRAFTCLASS.KALIGHAT",
+      "correct_craft": true,
+      "listing_title": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "kalighat"
+      ],
+      "terms_missing": [
+        "kolkata"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KALIGHAT",
+      "image": "kalighat8.jpeg",
+      "mission_id": "qa_kalighat_6_e9635b9a",
+      "timestamp": "2026-03-12T17:50:14.581310",
+      "craft_detected": "CRAFTCLASS.KALIGHAT",
+      "correct_craft": true,
+      "listing_title": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "kalighat"
+      ],
+      "terms_missing": [
+        "kolkata"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KALIGHAT",
+      "image": "kalighat187.jpeg",
+      "mission_id": "qa_kalighat_7_892390af",
+      "timestamp": "2026-03-12T17:51:18.385051",
+      "craft_detected": "CRAFTCLASS.UNKNOWN",
+      "correct_craft": false,
+      "listing_title": "Unknown | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Unknown piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Unknown | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Unknown piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 0,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 60
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "kalighat",
+        "kolkata"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KALIGHAT",
+      "image": "kalighat170.png",
+      "mission_id": "qa_kalighat_8_cb5ee339",
+      "timestamp": "2026-03-12T17:52:22.331898",
+      "craft_detected": "CRAFTCLASS.KANGRA",
+      "correct_craft": false,
+      "listing_title": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 0,
+        "cultural_terms": 0,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 60
+      },
+      "terms_found": [],
+      "terms_missing": [
+        "kalighat",
+        "kolkata"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KALIGHAT",
+      "image": "kalighat212.jpeg",
+      "mission_id": "qa_kalighat_9_ce7b927b",
+      "timestamp": "2026-03-12T17:53:27.467531",
+      "craft_detected": "CRAFTCLASS.KALIGHAT",
+      "correct_craft": true,
+      "listing_title": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kalighat | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kalighat piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 10,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 90
+      },
+      "terms_found": [
+        "kalighat"
+      ],
+      "terms_missing": [
+        "kolkata"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    }
+  ]
+}

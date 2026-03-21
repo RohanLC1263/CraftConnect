@@ -8,6 +8,7 @@ Fallback trigger: Quota exceeded, API key missing, service unavailable
 import logging
 import time
 import os
+import asyncio
 from typing import Dict, Any
 from .base_backend import LLMBackend
 
@@ -15,62 +16,38 @@ logger = logging.getLogger(__name__)
 
 
 class GeminiBackend(LLMBackend):
-    """
-    Google Gemini API backend.
+    """Google Gemini LLM Backend implementation"""
     
-    Uses google-generativeai SDK for text generation.
-    Handles quota exceeded errors gracefully.
-    """
-    
-    def __init__(self, api_key: str = None):
-        self.api_key = api_key or os.getenv("GEMINI_API_KEY")
-        self.model_name = os.getenv("GEMINI_MODEL") or "gemini-1.5-pro"  # Switched to Pro for better quality/quota
-        self.model_candidates = [
-            self.model_name,
-            "gemini-2.5-pro",
-            "gemini-1.5-pro",
-            "gemini-1.5-pro-latest",
-            "gemini-2.5-flash",
-            "gemini-pro-latest",
-            "gemini-1.5-flash",
-            "gemini-pro",
-        ]
+    def __init__(self):
         self.client = None
+        self.model_name = "gemini-1.5-flash"
+        self.model_candidates = ["gemini-1.5-flash", "gemini-1.5-flash-8b", "gemini-1.0-pro"]
         self._genai = None
         
-        if self.api_key:
+        # Initialize if API key available
+        api_key = os.getenv("GEMINI_API_KEY")
+        if api_key:
             try:
                 import google.generativeai as genai
-                genai.configure(api_key=self.api_key)
                 self._genai = genai
+                genai.configure(api_key=api_key)
+                self.client = genai.GenerativeModel(self.model_name)
+                logger.info(f"GeminiBackend initialized with model: {self.model_name}")
+            except ImportError:
+                logger.warning("google-generativeai not installed")
             except Exception as e:
-                logger.warning(f"Failed to import/configure google.generativeai: {e}")
-                self.client = None
-                return
-
-            # Try to initialize with requested model, then fallbacks
-            for candidate in self.model_candidates:
-                 try:
-                     self.client = genai.GenerativeModel(candidate)
-                     self.model_name = candidate
-                     logger.info(f"GeminiBackend initialized with model: {self.model_name}")
-                     break
-                 except Exception as e:
-                     logger.warning(f"Failed to init model {candidate}: {e}")
-            
-            if not self.client:
-                logger.error("All Gemini models failed to initialize")
+                logger.error(f"Failed to initialize Gemini: {e}")
         else:
-            logger.warning("GeminiBackend: No API key provided")
-    
-    def generate(
+            logger.warning("GEMINI_API_KEY not set, Gemini backend unavailable")
+
+    async def generate(
         self,
         prompt: str,
         max_tokens: int = 500,
         temperature: float = 0.3,
         **kwargs
     ) -> Dict[str, Any]:
-        """Generate text using Gemini API"""
+        """Generate text using Gemini API (Async adapter)"""
         if not self.client:
             return self._error_response("NOT_CONFIGURED", "Gemini API key not configured")
         
@@ -83,8 +60,9 @@ class GeminiBackend(LLMBackend):
                 "temperature": temperature,
             }
             
-            # Generate
-            response = self.client.generate_content(
+            # Run blocking call in thread
+            response = await asyncio.to_thread(
+                self.client.generate_content,
                 prompt,
                 generation_config=generation_config
             )
@@ -113,59 +91,66 @@ class GeminiBackend(LLMBackend):
         except Exception as e:
             error_str = str(e).lower()
 
-            # If model is not available for this API version/account, try fallback models.
-            if (
-                ("model" in error_str and "not found" in error_str)
-                or ("not supported" in error_str)
-                or ("listmodels" in error_str)
-            ) and self._genai is not None:
-                # Debug: list available models once
-                try:
-                    available = [m.name for m in self._genai.list_models() if "generateContent" in m.supported_generation_methods]
-                    logger.warning(f"Gemini model '{self.model_name}' not found. Available models: {available}")
-                except Exception as list_e:
-                    logger.debug(f"Failed to list Gemini models: {list_e}")
+            # If model is not available, try fallback loop (also moved to thread implicitly or explicitly?)
+            # Since fallbacks are rare and this is complex, we'll just wrap the whole fallback logic in a new method or just run it all in thread if possible.
+            # Simpler approach: define a sync helper and run THAT in thread.
+            
+            return await self._run_fallback_logic(prompt, max_tokens, temperature, start_time, error_str, e)
+            
+    async def _run_fallback_logic(self, prompt, max_tokens, temperature, start_time, error_str, original_exception):
+        """Helper to run fallback logic, potentially blocking, so we wrap it"""
+        return await asyncio.to_thread(self._sync_fallback_logic, prompt, max_tokens, temperature, start_time, error_str, original_exception)
 
-                for candidate in self.model_candidates:
-                    if not candidate or candidate == self.model_name:
-                        continue
-                    try:
-                        self.client = self._genai.GenerativeModel(candidate)
-                        self.model_name = candidate
-                        response = self.client.generate_content(
-                            prompt,
-                            generation_config=generation_config
-                        )
-                        generated_text = response.text
-                        latency_ms = int((time.time() - start_time) * 1000)
-                        tokens_used = len(generated_text) // 4
-                        logger.info(f"Gemini generation successful after model fallback: {self.model_name}")
-                        return {
-                            "text": generated_text,
-                            "tokens_used": tokens_used,
-                            "latency_ms": latency_ms,
-                            "status": "SUCCESS",
-                            "error_type": None,
-                            "model": self.model_name
-                        }
-                    except Exception:
-                        continue
-            
-            # Classify error type
-            if "quota" in error_str or "429" in error_str:
-                error_type = "QUOTA_EXCEEDED"
-            elif "api key" in error_str or "401" in error_str:
-                error_type = "AUTH_ERROR"
-            elif "timeout" in error_str:
-                error_type = "TIMEOUT"
-            else:
-                error_type = "GENERATION_ERROR"
-            
-            logger.error(f"Gemini generation failed: {error_type} - {e}")
-            return self._error_response(error_type, str(e))
+    def _sync_fallback_logic(self, prompt, max_tokens, temperature, start_time, error_str, original_exception):
+        # ... logic from original generate block ...
+        if (
+            ("model" in error_str and "not found" in error_str)
+            or ("not supported" in error_str)
+            or ("listmodels" in error_str)
+        ) and self._genai is not None:
+             # ... copy existing fallback loop ...
+             generation_config = {"max_output_tokens": max_tokens, "temperature": temperature}
+             
+             for candidate in self.model_candidates:
+                if not candidate or candidate == self.model_name:
+                    continue
+                try:
+                    self.client = self._genai.GenerativeModel(candidate)
+                    self.model_name = candidate
+                    response = self.client.generate_content(
+                        prompt,
+                        generation_config=generation_config
+                    )
+                    generated_text = response.text
+                    latency_ms = int((time.time() - start_time) * 1000)
+                    tokens_used = len(generated_text) // 4
+                    logger.info(f"Gemini generation successful after model fallback: {self.model_name}")
+                    return {
+                        "text": generated_text,
+                        "tokens_used": tokens_used,
+                        "latency_ms": latency_ms,
+                        "status": "SUCCESS",
+                        "error_type": None,
+                        "model": self.model_name
+                    }
+                except Exception:
+                    continue
+
+        # Classify error type
+        if "quota" in error_str or "429" in error_str:
+            error_type = "QUOTA_EXCEEDED"
+        elif "api key" in error_str or "401" in error_str:
+            error_type = "AUTH_ERROR"
+        elif "timeout" in error_str:
+            error_type = "TIMEOUT"
+        else:
+            error_type = "GENERATION_ERROR"
+        
+        logger.error(f"Gemini generation failed: {error_type} - {original_exception}")
+        return self._error_response(error_type, str(original_exception))
     
-    def health_check(self) -> bool:
-        """Fast health check for Gemini availability"""
+    async def health_check(self) -> bool:
+        """Fast health check for Gemini availability (Async)"""
         return self.client is not None
     
     def get_backend_name(self) -> str:

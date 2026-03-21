@@ -9,6 +9,7 @@ import logging
 import time
 import uuid
 import json
+import asyncio
 from abc import ABC, abstractmethod
 from typing import Dict, Any, Optional, Tuple
 from pathlib import Path
@@ -89,9 +90,9 @@ class BaseAgent(ABC):
         pass
     
     @abstractmethod
-    def execute(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
+    async def execute(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Execute agent logic.
+        Execute agent logic (Async).
         
         Args:
             inputs: Input dictionary containing required parameters
@@ -114,13 +115,13 @@ class BaseAgent(ABC):
         # Minimal validation - subclasses should override for specific requirements
         return True, None
     
-    def run(
+    async def run(
         self,
         inputs: Dict[str, Any],
         mission_id: Optional[str] = None
     ) -> Dict[str, Any]:
         """
-        Run agent with retry logic and error handling.
+        Run agent with retry logic and error handling (Async).
         
         Returns:
             {
@@ -166,8 +167,8 @@ class BaseAgent(ABC):
                         f"{self.get_agent_name()} executing (attempt {attempt}/{self.retry_policy.max_attempts})"
                     )
                     
-                    # Execute agent logic
-                    output = self.execute(inputs)
+                    # Execute agent logic (awaited)
+                    output = await self.execute(inputs)
                     
                     # Success
                     run_time_ms = int((time.time() - start_time) * 1000)
@@ -209,7 +210,7 @@ class BaseAgent(ABC):
                         if self.retry_policy.is_transient_error(last_error_code):
                             delay_ms = self.retry_policy.get_delay_ms(attempt)
                             self.logger.info(f"Retrying in {delay_ms}ms...")
-                            time.sleep(delay_ms / 1000.0)
+                            await asyncio.sleep(delay_ms / 1000.0)
                             continue
                         else:
                             # Deterministic error - don't retry

@@ -1,4 +1,4 @@
-import { useState } from "react"
+﻿import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { PageContainer } from "@/components/page-container"
@@ -26,14 +26,16 @@ export default function NewMissionPage() {
                 body: formData,
             })
 
-            if (!res.ok) throw new Error("Upload failed")
+            if (!res.ok) throw new Error(t("studio.new.upload_failed"))
 
             const data = await res.json()
             // Navigate to Studio with the new mission ID
             navigate(`/studio/${data.mission_id}`)
         } catch (err) {
             console.error(err)
-            setError(t("studio.new.error"))
+            const errorObj = err as any
+            const detailStr = errorObj.message ? errorObj.message : t("error.unknown")
+            setError(`${t("studio.new.error")}: ${detailStr}`)
             setIsUploading(false)
         }
     }
@@ -67,3 +69,4 @@ export default function NewMissionPage() {
         </PageContainer>
     )
 }
+

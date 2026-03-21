@@ -10,12 +10,12 @@ function CatalogEntryCard({ entry, onClick, onDelete }: {
     onClick?: () => void;
     onDelete?: () => void;
 }) {
-    const { t } = useTranslation();
-    const formattedDate = new Date(entry.cataloged_date).toLocaleDateString('en-US', {
+    const { t, i18n } = useTranslation();
+    const formattedDate = new Intl.DateTimeFormat(i18n.language || 'en', {
         year: 'numeric',
         month: 'long',
         day: 'numeric'
-    });
+    }).format(new Date(entry.cataloged_date));
 
     return (
         <div
@@ -28,9 +28,7 @@ function CatalogEntryCard({ entry, onClick, onDelete }: {
         hover:scale-[1.02]
       "
         >
-            {/* Framed Artwork */}
             <div className="relative aspect-[4/3] bg-white border-2 border-stone-300 rounded-lg shadow-[0_2px_8px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden">
-                {/* Matting */}
                 <div className="absolute inset-4 border border-stone-200 rounded-sm pointer-events-none z-10" />
 
                 {onDelete && (
@@ -49,7 +47,6 @@ function CatalogEntryCard({ entry, onClick, onDelete }: {
                     </button>
                 )}
 
-                {/* Image */}
                 <img
                     src={entry.image_url}
                     alt={entry.title}
@@ -57,24 +54,19 @@ function CatalogEntryCard({ entry, onClick, onDelete }: {
                 />
             </div>
 
-            {/* Metadata */}
             <div className="mt-4 space-y-1">
-                {/* Catalog ID */}
                 <p className="text-xs uppercase tracking-wider text-muted-foreground">
                     {t("collection.card.entry_prefix")}{entry.catalog_entry_id}
                 </p>
 
-                {/* Title */}
                 <h3 className="text-lg font-serif font-medium text-midnight-indigo leading-tight">
                     {entry.title}
                 </h3>
 
-                {/* Date */}
                 <p className="text-sm text-muted-foreground font-light">
                     {t("collection.card.cataloged_prefix")} {formattedDate}
                 </p>
 
-                {/* State */}
                 <p className="text-xs text-forest-jade font-medium">
                     {t("collection.card.state_sealed")}
                 </p>
@@ -125,8 +117,7 @@ export function PrivateCollection({
     const { t } = useTranslation();
     return (
         <div className={`min-h-screen bg-canvas ${className}`}>
-            {/* Header */}
-            <div className="max-w-7xl mx-auto px-8 py-12 space-y-6">
+            <div className="max-w-7xl mx-auto px-8 pt-0 pb-6 space-y-6">
                 <div className="text-center space-y-3">
                     <h1 className="text-5xl md:text-6xl font-serif font-normal text-midnight-indigo tracking-tight">
                         {t("collection.title")}
@@ -136,7 +127,6 @@ export function PrivateCollection({
                     </p>
                 </div>
 
-                {/* Entry Count */}
                 {entries.length > 0 && (
                     <div className="text-center space-y-4">
                         <p className="text-sm text-muted-foreground font-light">
@@ -158,17 +148,14 @@ export function PrivateCollection({
                 )}
             </div>
 
-            {/* Masonry Layout */}
             <div className="max-w-7xl mx-auto px-8 pb-12">
                 <div className="columns-1 md:columns-2 lg:columns-3 gap-8 space-y-8">
-                    {/* Create New Entry (subtle, at top) */}
                     {onCreateNew && (
                         <div className="break-inside-avoid">
                             <CreateNewEntry onClick={onCreateNew} />
                         </div>
                     )}
 
-                    {/* Catalog Entries */}
                     {entries.map((entry) => (
                         <div key={entry.catalog_entry_id} className="break-inside-avoid">
                             <CatalogEntryCard
@@ -180,11 +167,10 @@ export function PrivateCollection({
                     ))}
                 </div>
 
-                {/* Empty State */}
                 {entries.length === 0 && (
                     <div className="text-center py-24 space-y-6">
                         <div className="w-24 h-24 mx-auto rounded-full bg-stone-100 flex items-center justify-center">
-                            <span className="text-4xl text-stone-300">◇</span>
+                            <span className="text-4xl text-stone-300">{"\u25C7"}</span>
                         </div>
                         <div className="space-y-2">
                             <h2 className="text-2xl font-serif text-midnight-indigo">
@@ -200,3 +186,4 @@ export function PrivateCollection({
         </div>
     );
 }
+

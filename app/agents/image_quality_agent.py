@@ -30,7 +30,12 @@ class ImageQualityAgent:
     def __init__(self, logger: logging.Logger):
         self.logger = logger
 
-    def analyze(self, image_paths: List[str], craft_identity: str, marketplace_targets: List[str] = ["amazon", "flipkart"]) -> ImageQualityReport:
+    async def analyze(self, image_paths: List[str], craft_identity: str, marketplace_targets: List[str] = ["amazon", "flipkart"]) -> ImageQualityReport:
+        """Async wrapper for image quality analysis"""
+        import asyncio
+        return await asyncio.to_thread(self._analyze_sync, image_paths, craft_identity, marketplace_targets)
+
+    def _analyze_sync(self, image_paths: List[str], craft_identity: str, marketplace_targets: List[str]) -> ImageQualityReport:
         self.logger.info(f"Starting Image Quality Analysis on {len(image_paths)} images")
         
         # Explicitly log safety boundary

@@ -14,27 +14,39 @@ import requests
 logger = logging.getLogger(__name__)
 
 
+import logging
+import hashlib
+import time
+import asyncio
+from typing import Dict, Any, Optional
+import httpx
+
+logger = logging.getLogger(__name__)
+
+
 class OllamaLLMClient:
     """
-    HTTP client for Ollama server running Mistral 7B
+    Async HTTP client for Ollama server running Mistral 7B
     
     Architecture: Laptop (this client) → HTTP → Colab (Ollama + Mistral)
+    Uses httpx for non-blocking I/O and Connection Pooling.
     """
     
     DEFAULT_MODEL = "mistral:7b"
-    DEFAULT_TIMEOUT = 30  # seconds
+    DEFAULT_TIMEOUT = 30.0  # seconds
     DEFAULT_TEMPERATURE = 0.3  # Low for determinism
-    MAX_RETRIES = 1
+    MAX_RETRIES = 2
+    RETRY_BACKOFF_FACTOR = 1.0
     
     def __init__(
         self,
         base_url: str,
         model: str = DEFAULT_MODEL,
-        timeout: int = DEFAULT_TIMEOUT,
+        timeout: float = DEFAULT_TIMEOUT,
         api_key: Optional[str] = None
     ):
         """
-        Initialize Ollama client
+        Initialize Async Ollama client
         
         Args:
             base_url: Ollama server URL (e.g., "http://abc123.ngrok.io")
@@ -50,9 +62,27 @@ class OllamaLLMClient:
         # Ollama API endpoint
         self.generate_endpoint = f"{self.base_url}/api/generate"
         
-        logger.info(f"OllamaLLMClient initialized: {self.base_url}, model: {self.model}")
+        # Shared AsyncClient for connection pooling
+        # Note: In a real app, this should be closed on shutdown (e.g., via lifespan)
+        # For now, we will use it as a persistent object.
+        self.client = httpx.AsyncClient(
+            timeout=self.timeout,
+            headers=self._get_headers()
+        )
+        
+        logger.info(f"Async OllamaLLMClient initialized: {self.base_url}, model: {self.model}")
+
+    def _get_headers(self) -> Dict[str, str]:
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        return headers
+
+    async def close(self):
+        """Close the underlying HTTP client"""
+        await self.client.aclose()
     
-    def generate(
+    async def generate(
         self,
         prompt: str,
         max_tokens: int = 500,
@@ -61,14 +91,7 @@ class OllamaLLMClient:
         stop_sequences: Optional[list] = None
     ) -> Dict[str, Any]:
         """
-        Generate text using Ollama server
-        
-        Args:
-            prompt: Full prompt (system + context + task)
-            max_tokens: Maximum tokens to generate
-            temperature: Sampling temperature (0.0-1.0)
-            top_p: Nucleus sampling parameter
-            stop_sequences: Optional stop sequences
+        Generate text using Ollama server (Async)
         
         Returns:
             {
@@ -102,10 +125,10 @@ class OllamaLLMClient:
         
         try:
             # Make request with retry
-            response_data = self._make_request_with_retry(payload)
+            response_data = await self._make_request_with_retry(payload)
             
             if response_data is None:
-                return self._error_response("LLM_TIMEOUT", "Request timed out")
+                return self._error_response("LLM_TIMEOUT", "Request timed out or failed after retries")
             
             # Extract generated text
             generated_text = response_data.get("response", "")
@@ -130,11 +153,11 @@ class OllamaLLMClient:
                 "temperature": temperature
             }
         
-        except requests.exceptions.Timeout:
+        except httpx.TimeoutException:
             logger.error(f"LLM request timeout after {self.timeout}s")
             return self._error_response("LLM_TIMEOUT", f"Request timed out after {self.timeout}s")
         
-        except requests.exceptions.ConnectionError as e:
+        except httpx.RequestError as e:
             logger.error(f"LLM connection error: {e}")
             return self._error_response("LLM_OFFLINE", "Ollama server not reachable")
         
@@ -142,20 +165,14 @@ class OllamaLLMClient:
             logger.error(f"LLM generation error: {e}")
             return self._error_response("LLM_ERROR", str(e))
     
-    def _make_request_with_retry(self, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        """Make HTTP request with retry logic"""
-        
-        headers = {"Content-Type": "application/json"}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
+    async def _make_request_with_retry(self, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Make Async HTTP request with retry logic and exponential backoff"""
         
         for attempt in range(self.MAX_RETRIES + 1):
             try:
-                response = requests.post(
+                response = await self.client.post(
                     self.generate_endpoint,
-                    json=payload,
-                    headers=headers,
-                    timeout=self.timeout
+                    json=payload
                 )
                 
                 # Check status code
@@ -164,8 +181,9 @@ class OllamaLLMClient:
                 elif response.status_code >= 500:
                     # Server error - retry
                     if attempt < self.MAX_RETRIES:
-                        logger.warning(f"Server error {response.status_code}, retrying... (attempt {attempt + 1})")
-                        time.sleep(1)
+                        sleep_time = self.RETRY_BACKOFF_FACTOR * (2 ** attempt)
+                        logger.warning(f"Server error {response.status_code}, retrying in {sleep_time}s... (attempt {attempt + 1})")
+                        await asyncio.sleep(sleep_time)
                         continue
                     else:
                         logger.error(f"Server error {response.status_code} after retries")
@@ -175,17 +193,11 @@ class OllamaLLMClient:
                     logger.error(f"Client error {response.status_code}: {response.text}")
                     return None
             
-            except requests.exceptions.Timeout:
+            except (httpx.TimeoutException, httpx.ConnectError) as e:
                 if attempt < self.MAX_RETRIES:
-                    logger.warning(f"Timeout, retrying... (attempt {attempt + 1})")
-                    continue
-                else:
-                    raise
-            
-            except requests.exceptions.ConnectionError:
-                if attempt < self.MAX_RETRIES:
-                    logger.warning(f"Connection error, retrying... (attempt {attempt + 1})")
-                    time.sleep(1)
+                    sleep_time = self.RETRY_BACKOFF_FACTOR * (2 ** attempt)
+                    logger.warning(f"Network error ({type(e).__name__}), retrying in {sleep_time}s... (attempt {attempt + 1})")
+                    await asyncio.sleep(sleep_time)
                     continue
                 else:
                     raise
@@ -203,9 +215,9 @@ class OllamaLLMClient:
             "error_message": message
         }
     
-    def health_check(self) -> bool:
+    async def health_check(self) -> bool:
         """
-        Check if Ollama server is reachable
+        Check if Ollama server is reachable (Async)
         
         Returns:
             True if server is healthy, False otherwise
@@ -213,7 +225,7 @@ class OllamaLLMClient:
         try:
             # Ollama has a /api/tags endpoint for health check
             health_endpoint = f"{self.base_url}/api/tags"
-            response = requests.get(health_endpoint, timeout=5)
+            response = await self.client.get(health_endpoint, timeout=5.0)
             
             if response.status_code == 200:
                 logger.info("Ollama server health check: OK")
@@ -235,13 +247,17 @@ class MockLLMClient:
     """
     Mock LLM client for testing without remote server
     
-    Returns template-based responses
+    Returns template-based responses (Async compatible)
     """
     
     def __init__(self):
         logger.info("MockLLMClient initialized (testing mode)")
     
-    def generate(
+    async def close(self):
+        """No-op for mock"""
+        pass
+
+    async def generate(
         self,
         prompt: str,
         max_tokens: int = 500,
@@ -249,7 +265,7 @@ class MockLLMClient:
         **kwargs
     ) -> Dict[str, Any]:
         """
-        Generate mock response based on prompt
+        Generate mock response based on prompt (Async)
         """
         # Extract craft name from prompt (simple heuristic)
         craft_name = "traditional craft"
@@ -260,6 +276,9 @@ class MockLLMClient:
         elif "Gond" in prompt or "GOND" in prompt:
             craft_name = "Gond art"
         
+        # Simulate network delay
+        await asyncio.sleep(0.1)
+
         # Generate simple mock response
         mock_text = f"This is a {craft_name} from India. It represents traditional artistic heritage passed down through generations. The craft uses natural materials and traditional techniques. [SOURCE: MOCK_001]"
         
@@ -273,6 +292,6 @@ class MockLLMClient:
             "temperature": temperature
         }
     
-    def health_check(self) -> bool:
+    async def health_check(self) -> bool:
         """Mock health check always returns True"""
         return True

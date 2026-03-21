@@ -1,14 +1,10 @@
 "use client"
 
-import { useEffect, useState } from 'react';
-import { useStudio } from '@/contexts/StudioContext';
-import { Sparkles, CheckCircle2, Loader2 } from 'lucide-react';
-
-// ============================================================================
-// PAGE 1: VISUAL ANALYSIS
-// Purpose: Prove system intelligence and build trust
-// Rules: NO warnings, NO user input, calm confident tone only
-// ============================================================================
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useStudio } from '@/contexts/StudioContext'
+import { formatCraftClassName } from '@/lib/craft-display'
+import { Sparkles, CheckCircle2, Loader2, Mic } from 'lucide-react'
 
 export default function VisualAnalysisPage() {
     const {
@@ -17,138 +13,158 @@ export default function VisualAnalysisPage() {
         qualityReport,
         loading,
         setActivePage
-    } = useStudio();
+    } = useStudio()
+    const { t, i18n } = useTranslation()
 
-    // Track image loading state to prevent broken image display
-    const [imageLoaded, setImageLoaded] = useState(false);
-    const [imageError, setImageError] = useState(false);
+    const [imageLoaded, setImageLoaded] = useState(false)
+    const [imageError, setImageError] = useState(false)
 
-    // Reset image state when URL changes
     useEffect(() => {
         if (imageUrl) {
-            setImageLoaded(false);
-            setImageError(false);
+            setImageLoaded(false)
+            setImageError(false)
         }
-    }, [imageUrl]);
+    }, [imageUrl])
 
     useEffect(() => {
-        setActivePage('analysis');
-    }, [setActivePage]);
+        setActivePage('analysis')
+    }, [setActivePage])
 
     if (loading) {
         return (
             <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4">
                 <Loader2 className="w-8 h-8 text-terracotta animate-spin" />
-                <p className="text-stone-500 font-light">Examining your artwork...</p>
+                <p className="text-stone-500 font-light">{t('analysis.loading.examining')}</p>
             </div>
-        );
+        )
     }
 
     if (!missionReport && !loading) {
-        // Show loading state instead of error for in-progress missions
         return (
             <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4">
                 <Loader2 className="w-8 h-8 text-terracotta animate-spin" />
-                <p className="text-stone-500 font-light">Examining your artwork...</p>
+                <p className="text-stone-500 font-light">{t('analysis.loading.examining')}</p>
             </div>
-        );
+        )
     }
 
-    const isAnalyzing = !missionReport || ['IN_PROGRESS', 'PENDING', 'PROCESSING'].includes(missionReport.status?.toUpperCase() || '');
-
+    const isAnalyzing = !missionReport || ['IN_PROGRESS', 'PENDING', 'PROCESSING'].includes(missionReport.status?.toUpperCase() || '')
+    const predictedClass = formatCraftClassName(missionReport?.predicted_class) || t('analysis.detected.unknown_craft')
+    const interviewLanguage = i18n.language;
+    const lightingQualityKey = (() => {
+        switch ((qualityReport?.lighting_quality || '').toUpperCase()) {
+            case 'EXCELLENT':
+                return 'analysis.quality.value.excellent'
+            case 'GOOD':
+                return 'analysis.quality.value.good'
+            case 'FAIR':
+                return 'analysis.quality.value.fair'
+            case 'POOR':
+                return 'analysis.quality.value.poor'
+            default:
+                return null
+        }
+    })()
+    
     return (
         <div className="max-w-6xl mx-auto px-4 py-8 animate-fade-up">
-            {/* Header */}
             <header className="text-center mb-12">
                 <h1 className="text-4xl md:text-5xl font-serif text-midnight-indigo tracking-tight mb-3">
-                    Visual Analysis
+                    {t('analysis.header.title')}
                 </h1>
                 <p className="text-lg text-stone-500 font-light max-w-2xl mx-auto">
-                    Your artwork was examined using visual inspection and cultural pattern recognition.
+                    {t('analysis.header.subtitle')}
                 </p>
 
-                {/* Confidence Badge */}
                 {missionReport && !isAnalyzing && (
                     <div className="inline-flex items-center gap-2 mt-6 px-4 py-2 bg-emerald-50 text-emerald-700 rounded-full">
                         <Sparkles className="w-4 h-4" />
                         <span className="font-medium">
-                            {Math.round(missionReport.confidence_score * 100)}% Confidence
+                            {Math.round((missionReport?.confidence_score || 0) * 100)}% {t('analysis.header.confidence')}
                         </span>
                     </div>
                 )}
             </header>
 
-            {/* Main Content: Two-Column Layout */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-                {/* Left Column: Image Preview */}
                 <div className="relative">
                     <div className="aspect-square bg-stone-100 rounded-xl overflow-hidden shadow-lg">
                         {imageUrl ? (
                             <>
-                                {/* Show loading spinner while image is loading */}
                                 {!imageLoaded && !imageError && (
                                     <div className="absolute inset-0 flex items-center justify-center bg-stone-100 z-10">
                                         <Loader2 className="w-8 h-8 text-terracotta animate-spin" />
                                     </div>
                                 )}
-                                {/* Show error state if image failed to load */}
                                 {imageError && (
                                     <div className="w-full h-full flex items-center justify-center text-stone-400">
-                                        Unable to load image
+                                        {t('analysis.image.error')}
                                     </div>
                                 )}
                                 <img
                                     key={imageUrl}
                                     src={imageUrl}
-                                    alt="Your uploaded artwork"
-                                    className={`w-full h-full object-contain transition-opacity duration-300 ${isAnalyzing ? 'opacity-75' : ''
-                                        } ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
+                                    alt={t('analysis.image.alt')}
+                                    className={`w-full h-full object-contain transition-opacity duration-300 ${isAnalyzing ? 'opacity-75' : ''} ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
                                     onLoad={() => setImageLoaded(true)}
                                     onError={() => {
-                                        console.error('Failed to load image:', imageUrl);
-                                        setImageError(true);
+                                        console.error('Failed to load image:', imageUrl)
+                                        setImageError(true)
                                     }}
                                 />
                             </>
                         ) : (
                             <div className="w-full h-full flex items-center justify-center text-stone-400">
                                 <Loader2 className="w-6 h-6 animate-spin mr-2" />
-                                Loading image...
+                                {t('analysis.image.loading')}
                             </div>
                         )}
 
-                        {/* Analysis Overlay */}
                         {isAnalyzing && (
                             <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex flex-col items-center justify-center gap-4">
                                 <div className="w-16 h-16 border-4 border-terracotta border-t-transparent rounded-full animate-spin" />
-                                <p className="text-midnight-indigo font-serif text-lg">Analyzing patterns...</p>
+                                <p className="text-midnight-indigo font-serif text-lg">{t('analysis.overlay.analyzing')}</p>
                             </div>
                         )}
                     </div>
                 </div>
 
-                {/* Right Column: AI Findings */}
                 <div className="space-y-6">
-                    {/* Detected Craft Identity */}
                     <div className="bg-white rounded-xl border border-stone-200 p-6 shadow-sm">
                         <h3 className="text-sm font-medium text-stone-400 uppercase tracking-wider mb-3">
-                            Detected Craft Identity
+                            {t('analysis.detected.title')}
                         </h3>
                         {missionReport && !isAnalyzing ? (
                             <div className="space-y-4">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-2xl font-serif text-midnight-indigo">
-                                        {missionReport.predicted_class.replace(/_/g, ' ')}
+                                    <span className="text-2xl font-serif font-bold text-[#1f3b73]">
+                                        {predictedClass}
                                     </span>
-                                    {missionReport.decision_type === 'AUTO_ACCEPT' && (
+                                    {missionReport?.decision_type === 'AUTO_ACCEPT' && (
                                         <span className="flex items-center gap-1 text-sm text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">
                                             <CheckCircle2 className="w-4 h-4" />
-                                            Verified
+                                            {t('analysis.detected.verified')}
                                         </span>
                                     )}
                                 </div>
                                 <p className="text-stone-500 font-light">
-                                    The visual patterns and artistic elements match characteristics of traditional {missionReport.predicted_class.toLowerCase().replace(/_/g, ' ')} craftsmanship.
+                                    {i18n.language.toLowerCase().startsWith('kn') ? (
+                                        <>
+                                            {t('analysis.detected.description_before_craft')}
+                                            {' '}
+                                            <span className="font-bold uppercase tracking-wide text-[#1f3b73]">{predictedClass}</span>
+                                            {' '}
+                                            {t('analysis.detected.description_after_craft')}
+                                        </>
+                                    ) : (
+                                        <>
+                                            {t('analysis.detected.description_prefix')}
+                                            {' '}
+                                            <span className="font-bold uppercase tracking-wide text-[#1f3b73]">{predictedClass}</span>
+                                            {' '}
+                                            {t('analysis.detected.description_suffix')}
+                                        </>
+                                    )}
                                 </p>
                             </div>
                         ) : (
@@ -159,16 +175,14 @@ export default function VisualAnalysisPage() {
                         )}
                     </div>
 
-                    {/* Image Quality */}
                     {qualityReport && (
                         <div className="bg-white rounded-xl border border-stone-200 p-6 shadow-sm">
                             <h3 className="text-sm font-medium text-stone-400 uppercase tracking-wider mb-3">
-                                Image Quality Assessment
+                                {t('analysis.quality.title')}
                             </h3>
                             <div className="space-y-4">
-                                {/* Quality Score */}
                                 <div className="flex items-center justify-between">
-                                    <span className="text-stone-600">Overall Quality</span>
+                                    <span className="text-stone-600">{t('analysis.quality.overall')}</span>
                                     <div className="flex items-center gap-2">
                                         <div className="w-32 h-2 bg-stone-100 rounded-full overflow-hidden">
                                             <div
@@ -182,85 +196,69 @@ export default function VisualAnalysisPage() {
                                     </div>
                                 </div>
 
-                                {/* Lighting */}
                                 <div className="flex items-center justify-between">
-                                    <span className="text-stone-600">Lighting</span>
+                                    <span className="text-stone-600">{t('analysis.quality.lighting')}</span>
                                     <span className={`font-medium ${qualityReport.lighting_quality === 'EXCELLENT' || qualityReport.lighting_quality === 'GOOD'
                                         ? 'text-emerald-600'
                                         : qualityReport.lighting_quality === 'FAIR'
                                             ? 'text-amber-600'
                                             : 'text-stone-600'
                                         }`}>
-                                        {qualityReport.lighting_quality}
+                                        {lightingQualityKey ? t(lightingQualityKey) : qualityReport.lighting_quality}
                                     </span>
                                 </div>
 
-                                {/* Composition */}
                                 {qualityReport.composition && (
                                     <div className="flex items-center justify-between">
-                                        <span className="text-stone-600">Composition</span>
+                                        <span className="text-stone-600">{t('analysis.quality.composition')}</span>
                                         <span className="font-medium text-stone-700 capitalize">
-                                            {qualityReport.composition.framing || 'Centered'}
+                                            {qualityReport.composition.framing || t('analysis.quality.centered')}
                                         </span>
                                     </div>
                                 )}
                             </div>
                         </div>
                     )}
-
                 </div>
             </div>
 
-            {/* Start Interview Section - Phase 5 Integration */}
             {missionReport && !isAnalyzing && (
                 <div className="mt-12 bg-gradient-to-br from-orange-50 to-amber-50 rounded-2xl p-8 border border-orange-100 shadow-sm animate-fade-up">
                     <div className="flex flex-col md:flex-row items-center justify-between gap-8">
                         <div className="flex-1 text-center md:text-left">
                             <h2 className="text-2xl font-serif text-midnight-indigo mb-2">
-                                Tell Us The Story
+                                {t('analysis.interview.title')}
                             </h2>
                             <p className="text-stone-600 mb-4">
-                                Visual analysis is complete. Now, help us create a richer story by answering 5 simple questions in your language.
+                                {t('analysis.interview.subtitle')}
                             </p>
                             <div className="flex flex-wrap gap-2 justify-center md:justify-start">
                                 <span className="px-3 py-1 bg-white rounded-full text-xs font-medium text-stone-500 border border-stone-200">
-                                    Voice Interface
+                                    {t('analysis.interview.chip_voice')}
                                 </span>
                                 <span className="px-3 py-1 bg-white rounded-full text-xs font-medium text-stone-500 border border-stone-200">
-                                    5 Questions
+                                    {t('analysis.interview.chip_questions')}
                                 </span>
                                 <span className="px-3 py-1 bg-white rounded-full text-xs font-medium text-stone-500 border border-stone-200">
-                                    ~2 Minutes
+                                    {t('analysis.interview.chip_duration')}
                                 </span>
                             </div>
                         </div>
-
-                        <div className="flex flex-col sm:flex-row gap-4">
+                        <div className="flex w-full md:w-auto">
                             <a
-                                href={`/studio/${missionReport.mission_id}/interview?language=hi`}
-                                className="flex items-center justify-center gap-2 px-6 py-3 bg-orange-600 text-white rounded-xl font-medium hover:bg-orange-700 transition-colors shadow-md hover:shadow-lg transform hover:-translate-y-0.5 transition-all"
+                                href={`/studio/${missionReport?.mission_id || 'unknown'}/interview?language=${interviewLanguage}`}
+                                className="flex items-center justify-center gap-3 px-6 py-4 bg-orange-600 text-white rounded-xl font-medium hover:bg-orange-700 transition-colors shadow-md hover:shadow-lg transform hover:-translate-y-0.5 transition-all min-w-[220px] w-full"
                             >
-                                <span className="text-xl">🎙️</span>
-                                <div>
-                                    <div className="text-sm opacity-90">Start Interview</div>
-                                    <div className="font-bold">Hindi (हिंदी)</div>
-                                </div>
-                            </a>
-
-                            <a
-                                href={`/studio/${missionReport.mission_id}/interview?language=kn`}
-                                className="flex items-center justify-center gap-2 px-6 py-3 bg-white text-orange-700 border-2 border-orange-200 rounded-xl font-medium hover:bg-orange-50 transition-colors"
-                            >
-                                <span className="text-xl">🎙️</span>
-                                <div>
-                                    <div className="text-sm opacity-90">Start Interview</div>
-                                    <div className="font-bold">Kannada (ಕನ್ನಡ)</div>
-                                </div>
+                                <Mic className="w-5 h-5 flex-shrink-0" />
+                                <span className="font-bold text-base whitespace-nowrap">{t('analysis.interview.start')}</span>
                             </a>
                         </div>
                     </div>
                 </div>
             )}
         </div>
-    );
+    )
 }
+
+
+

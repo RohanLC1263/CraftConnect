@@ -3,6 +3,7 @@
 import { Outlet, Navigate, useParams, useLocation } from 'react-router-dom';
 import { StudioProvider, useStudio } from '@/contexts/StudioContext';
 import { StudioNavigation } from '@/components/studio/StudioNavigation';
+import { formatCraftClassName } from '@/lib/craft-display';
 
 // ============================================================================
 // STUDIO LAYOUT WRAPPER
@@ -28,7 +29,7 @@ function DebugOverlay() {
                 {missionReport && (
                     <>
                         <div className="flex justify-between"><span>Status:</span> <span className="text-blue-300">{missionReport.status}</span></div>
-                        <div className="flex justify-between"><span>Class:</span> <span>{missionReport.predicted_class}</span></div>
+                        <div className="flex justify-between"><span>Class:</span> <span className="font-bold text-blue-300">{formatCraftClassName(missionReport.predicted_class)}</span></div>
                     </>
                 )}
             </div>

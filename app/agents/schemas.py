@@ -28,10 +28,45 @@ class MissionStatus(str, Enum):
     FAILED = "FAILED"
 
 
+
 class ClaimStatus(str, Enum):
     VERIFIED = "verified"
     NEEDS_REVIEW = "needs_review"
     CONFLICT = "conflict"
+
+
+# ===========================
+# Strict Typing Core Models
+# ===========================
+
+class MissionInput(BaseModel):
+    """Standardized input for Mission Execution"""
+    mission_id: str = Field(..., description="Unique UUID for the mission")
+    image_path: str = Field(..., description="Local filesystem path to the input image")
+    user_hints: Optional[Dict[str, Any]] = Field(default_factory=dict, description="Optional user-provided context hints")
+
+    @validator("image_path")
+    def validate_path(cls, v):
+        if not v:
+            raise ValueError("image_path cannot be empty")
+        return v
+
+
+class AgentRequest(BaseModel):
+    """Standardized request format for all Agents"""
+    mission_id: str
+    inputs: Dict[str, Any]
+    agent_name: Optional[str] = None
+
+
+class AgentResponse(BaseModel):
+    """Standardized response format for all Agents"""
+    status: AgentStatus
+    output: Dict[str, Any] = Field(default_factory=dict)
+    error_code: Optional[str] = None
+    error_message: Optional[str] = None
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+
 
 
 # ===========================

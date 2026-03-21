@@ -8,9 +8,12 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
+import { AlertTriangle, Palette, FileText, Sparkles, RotateCcw, CheckCircle2, Trash2, PartyPopper } from 'lucide-react';
+import { useStudio } from '@/contexts/StudioContext';
 
 // Child components
 import ProgressIndicator from '../../components/interview/ProgressIndicator';
@@ -50,7 +53,7 @@ interface AnswerData {
 interface InterviewStateData {
     currentState: InterviewState;
     sessionId: string | null;
-    language: 'hi' | 'kn';
+    language: 'hi' | 'kn' | 'en';
 
     currentQuestion: QuestionData | null;
     currentAnswer: AnswerData | null;
@@ -74,7 +77,7 @@ interface InterviewStateData {
 }
 
 interface InterviewPageProps {
-    language?: 'hi' | 'kn';
+    language?: 'hi' | 'kn' | 'en';
     missionId?: string;
 }
 
@@ -97,13 +100,36 @@ const ALLOWED_TRANSITIONS: Record<InterviewState, InterviewState[]> = {
 // ========================================
 
 export default function InterviewPage({
-    language = 'kn',
-    missionId
+    missionId: propMissionId
 }: InterviewPageProps) {
 
     const navigate = useNavigate();
+    const { t, i18n } = useTranslation();
+    const params = useParams<{ missionId: string }>();
     const [searchParams] = useSearchParams();
     const { user } = useAuth();
+    const requestedLanguage = (() => {
+        const queryLanguage = searchParams.get('language');
+        if (queryLanguage === 'hi' || queryLanguage === 'kn' || queryLanguage === 'en') return queryLanguage;
+        const lang = i18n.language.toLowerCase();
+        if (lang.startsWith('hi')) return 'hi';
+        if (lang.startsWith('kn')) return 'kn';
+        return 'en';
+    })();
+
+    // Get missionId from props or URL params
+    const missionId = propMissionId || params.missionId;
+
+    // Connect to Studio Context for state sync
+    let studioRefetch: (() => Promise<void>) | undefined;
+    try {
+        const studio = useStudio();
+        studioRefetch = studio.refetch;
+    } catch (e) {
+        // useStudio might fail if InterviewPage is used outside StudioProvider
+        // This is a fallback
+        console.warn('InterviewPage used outside StudioProvider');
+    }
 
     // ========================================
     // State Management
@@ -112,7 +138,7 @@ export default function InterviewPage({
     const [state, setState] = useState<InterviewStateData>({
         currentState: 'initializing',
         sessionId: null,
-        language,
+        language: requestedLanguage,
         currentQuestion: null,
         currentAnswer: null,
         nextQuestionData: null,
@@ -127,7 +153,7 @@ export default function InterviewPage({
         error: null,
         isRetryRequired: false,
         isProcessing: false,
-        processingMessage: 'Processing...',
+        processingMessage: '',
         isAudioPlaying: false
     });
 
@@ -180,7 +206,7 @@ export default function InterviewPage({
     // Core Interview Methods
     // ========================================
 
-    const initializeInterview = async (lang: 'hi' | 'kn' = state.language) => {
+    const initializeInterview = async (lang: 'hi' | 'kn' | 'en' = state.language) => {
         try {
             setState(prev => ({ ...prev, currentState: 'initializing', error: null }));
 
@@ -197,7 +223,7 @@ export default function InterviewPage({
             });
             if (!res.ok) {
                 const detail = await res.text().catch(() => '');
-                throw new Error(detail || 'Failed to start interview');
+                throw new Error(detail || t('interview.error.start'));
             }
             const data = await res.json();
 
@@ -223,7 +249,7 @@ export default function InterviewPage({
             console.error('Failed to initialize interview:', error);
             setState(prev => ({
                 ...prev,
-                error: 'Failed to start interview. Please try again.'
+                error: t('interview.error.start_retry')
             }));
         }
     };
@@ -233,7 +259,7 @@ export default function InterviewPage({
             const res = await apiFetch(`/api/interview/current/${sessionId}`);
             if (!res.ok) {
                 const detail = await res.text().catch(() => '');
-                throw new Error(detail || 'Failed to resume interview');
+                throw new Error(detail || t('interview.error.resume'));
             }
             const data = await res.json();
 
@@ -297,7 +323,7 @@ export default function InterviewPage({
                 setState(prev => ({
                     ...prev,
                     isAudioPlaying: false,
-                    error: `Failed to play audio: ${err.message}`
+                    error: t('interview.error.play_audio', { message: err.message })
                 }));
             } else {
                 console.warn('Autoplay blocked. User interaction required.');
@@ -319,7 +345,7 @@ export default function InterviewPage({
             setState(prev => ({
                 ...prev,
                 isAudioPlaying: false,
-                error: `Failed to load question audio (Code ${err?.code}). Ensure the file exists under backend audio/questions and is reachable at /api/interview/audio/questions/...`
+                error: t('interview.error.audio_load', { code: err?.code ?? 'unknown' })
             }));
             transitionState('ready_to_record');
         };
@@ -402,7 +428,7 @@ export default function InterviewPage({
             console.error('Failed to start recording:', error);
             setState(prev => ({
                 ...prev,
-                error: 'Microphone access denied. Please allow microphone access in your browser settings.'
+                error: t('interview.error.microphone')
             }));
         }
     };
@@ -440,7 +466,7 @@ export default function InterviewPage({
         if (finalDuration < 1.0) {
             setState(prev => ({
                 ...prev,
-                error: 'Recording too short. Please speak for at least 1 second.'
+                error: t('interview.error.too_short')
             }));
             transitionState('ready_to_record');
             return;
@@ -461,13 +487,13 @@ export default function InterviewPage({
         if (!audioBlob) return;
 
         if (!state.sessionId) {
-            setState(prev => ({ ...prev, error: 'Interview session not ready. Please reload and try again.' }));
+            setState(prev => ({ ...prev, error: t('interview.error.session_not_ready') }));
             transitionState('ready_to_record');
             return;
         }
 
         if (!state.currentQuestion) {
-            setState(prev => ({ ...prev, error: 'Question data missing. Please reload and try again.' }));
+            setState(prev => ({ ...prev, error: t('interview.error.question_missing') }));
             transitionState('ready_to_record');
             return;
         }
@@ -640,7 +666,7 @@ export default function InterviewPage({
         console.error("Unexpected state: not all answered but no next question!");
         setState(prev => ({
             ...prev,
-            error: 'Interview is out of sync (next question missing). Please refresh and resume using session_id.'
+            error: t('interview.error.out_of_sync')
         }));
     };
 
@@ -662,7 +688,7 @@ export default function InterviewPage({
             if (state.isProcessing) return;
 
             if (!state.sessionId) {
-                setState(prev => ({ ...prev, isProcessing: false, error: 'Interview session missing. Please reload and try again.' }));
+                setState(prev => ({ ...prev, isProcessing: false, error: t('interview.error.session_missing') }));
                 return;
             }
 
@@ -670,7 +696,7 @@ export default function InterviewPage({
             setState(prev => ({
                 ...prev,
                 isProcessing: true,
-                processingMessage: "Finalizing interview..."
+                processingMessage: t('interview.finalizing')
             }));
 
             const formData = new FormData();
@@ -698,14 +724,20 @@ export default function InterviewPage({
             if (missionId) {
                 setState(prev => ({
                     ...prev,
-                    processingMessage: "Generating your custom listing..."
+                    processingMessage: t('interview.generating_listing')
                 }));
 
                 try {
+                    // Fetch properly formatted interview data from DB
+                    const sessionRes = await fetch(
+                        `/api/mission/${missionId}/interview/latest`
+                    );
+                    const sessionData = await sessionRes.json();
+
                     const genRes = await apiFetch(`/api/mission/${missionId}/listing/generate-from-interview`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ interview_data: data.customization_data }),
+                        body: JSON.stringify({ interview_data: sessionData.interview_data || {} }),
                     });
                     if (!genRes.ok) {
                         if (genRes.status === 503) {
@@ -731,6 +763,16 @@ export default function InterviewPage({
                 isProcessing: false
             }));
 
+            // Sync global state to unlock Draft tab
+            if (studioRefetch) {
+                // We don't await this to keep UI snappy? 
+                // Actually we SHOULD await it to ensure nav guards passes?
+                // But StudioLayout doesn't have a guard. DraftListingPage doesn't have a guard.
+                // The main issue was missionId being undefined.
+                // But refetching ensures the sidebar lock icon disappears immediately.
+                await studioRefetch();
+            }
+
             if (missionId) {
                 navigate(`/studio/${missionId}/draft`);
             } else {
@@ -742,7 +784,7 @@ export default function InterviewPage({
 
             const errorMessage =
                 (error instanceof Error ? error.message : '') ||
-                'Failed to complete interview. Please try again.';
+                t('interview.error.complete');
 
             setState(prev => ({
                 ...prev,
@@ -782,7 +824,7 @@ export default function InterviewPage({
         const handleBeforeUnload = (e: BeforeUnloadEvent) => {
             if (state.progress.answered > 0 && state.currentState !== 'completed') {
                 e.preventDefault();
-                e.returnValue = 'You have an incomplete interview. Are you sure you want to leave?';
+                e.returnValue = t('interview.leave_confirm');
             }
         };
 
@@ -827,45 +869,6 @@ export default function InterviewPage({
     }, []);
 
     // ========================================
-    // Language Change Handler
-    // ========================================
-
-    const handleLanguageChange = async (newLanguage: 'hi' | 'kn') => {
-        if (state.progress.answered > 0) {
-            const confirmChange = window.confirm(
-                'Changing language will restart the interview. Are you sure?'
-            );
-            if (!confirmChange) return;
-        }
-
-        // Reset state and set new language
-        setState(prev => ({
-            ...prev,
-            language: newLanguage,
-            currentState: 'initializing',
-            sessionId: null,
-            currentQuestion: null,
-            currentAnswer: null,
-            nextQuestionData: null,
-            isRecording: false,
-            recordingDuration: 0,
-            audioBlob: null,
-            progress: {
-                current: 0,
-                total: 5,
-                answered: 0
-            },
-            error: null,
-            isRetryRequired: false,
-            isProcessing: false,
-            isAudioPlaying: false
-        }));
-
-        // Reinitialize interview with new language
-        await initializeInterview(newLanguage);
-    };
-
-    // ========================================
     // Render
     // ========================================
 
@@ -873,33 +876,20 @@ export default function InterviewPage({
         <div className="interview-page min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-orange-100 py-8 px-4">
             <ProcessingOverlay
                 isVisible={state.isProcessing}
-                message={state.processingMessage || "Processing your answer..."}
+                message={state.processingMessage || t('interview.processing')}
             />
 
             <div className="max-w-4xl mx-auto">
-                {/* Header with Language Selector */}
+                {/* Header */}
                 <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
                     <div className="flex items-center justify-between mb-4">
                         <div className="flex-1">
                             <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-                                ✨ Customize Your Listing
+                                {t('interview.title')}
                             </h1>
                             <p className="text-base md:text-lg text-gray-600">
-                                Answer a few questions about your artwork in your preferred language
+                                {t('interview.subtitle')}
                             </p>
-                        </div>
-
-                        {/* Language Selector */}
-                        <div className="ml-4">
-                            <select
-                                className="px-4 py-2 border-2 border-orange-200 rounded-lg bg-white text-gray-900 font-medium hover:border-orange-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-colors cursor-pointer"
-                                value={state.language}
-                                onChange={(e) => handleLanguageChange(e.target.value as 'hi' | 'kn')}
-                                disabled={state.isProcessing || state.isRecording}
-                            >
-                                <option value="kn">ಕನ್ನಡ (Kannada)</option>
-                                <option value="hi">हिंदी (Hindi)</option>
-                            </select>
                         </div>
                     </div>
                 </div>
@@ -916,7 +906,7 @@ export default function InterviewPage({
                     <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-xl shadow-md">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center">
-                                <span className="text-2xl mr-3">⚠️</span>
+                                <AlertTriangle className="w-6 h-6 mr-3 text-red-500" />
                                 <p className="text-red-700 font-medium">{state.error}</p>
                             </div>
                             {state.error.includes('audio') && state.currentQuestion && (
@@ -924,7 +914,7 @@ export default function InterviewPage({
                                     onClick={() => playQuestionAudio(state.currentQuestion!.audio_url)}
                                     className="ml-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium"
                                 >
-                                    🔄 Retry Audio
+                                    {t('interview.retry_audio')}
                                 </button>
                             )}
                         </div>
@@ -937,23 +927,25 @@ export default function InterviewPage({
                         <div className="text-center py-16">
                             {state.error ? (
                                 <div className="text-center">
-                                    <div className="text-4xl mb-4">⚠️</div>
+                                    <AlertTriangle className="w-10 h-10 mx-auto mb-4 text-red-500" />
                                     <p className="text-lg text-red-600 font-medium mb-4">{state.error}</p>
                                     <button
                                         onClick={() => window.location.reload()}
                                         className="px-6 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors font-medium"
                                     >
-                                        Click to Retry
+                                        {t('interview.retry_click')}
                                     </button>
                                 </div>
                             ) : (
                                 <>
                                     <div className="relative">
+                                        <div className="flex justify-center mb-4">
+                                            <Palette className="w-10 h-10 text-terracotta" />
+                                        </div>
                                         <div className="animate-spin rounded-full h-20 w-20 border-4 border-orange-200 border-t-orange-500 mx-auto mb-6"></div>
-                                        <div className="text-4xl mb-4">🎨</div>
                                     </div>
-                                    <p className="text-lg text-gray-700 font-medium">Preparing your interview...</p>
-                                    <p className="text-sm text-gray-500 mt-2">Setting up questions in {state.language === 'kn' ? 'Kannada' : 'Hindi'}</p>
+                                    <p className="text-lg text-gray-700 font-medium">{t('interview.preparing')}</p>
+                                    <p className="text-sm text-gray-500 mt-2">{t('interview.setting_up_in', { language: state.language === 'kn' ? t('interview.lang_kannada') : t('interview.lang_hindi') })}</p>
                                 </>
                             )}
                         </div>
@@ -965,13 +957,13 @@ export default function InterviewPage({
                         state.currentState === 'reviewing') && (
                             !state.currentQuestion ? (
                                 <div className="text-center py-16">
-                                    <div className="text-4xl mb-4">⚠️</div>
-                                    <p className="text-lg text-red-600 font-medium">Error: Question data missing.</p>
+                                    <AlertTriangle className="w-10 h-10 mx-auto mb-4 text-red-500" />
+                                    <p className="text-lg text-red-600 font-medium">{t('interview.error.question_missing_short')}</p>
                                     <button
                                         onClick={() => window.location.reload()}
                                         className="mt-4 px-6 py-2 bg-gray-100 rounded-lg hover:bg-gray-200"
                                     >
-                                        Reload Interview
+                                        {t('interview.reload')}
                                     </button>
                                 </div>
                             ) : (
@@ -989,7 +981,11 @@ export default function InterviewPage({
                                             {/* Native Language Block */}
                                             <div className="space-y-2">
                                                 <label className="block text-sm font-medium text-gray-700">
-                                                    Your Reply ({state.language === 'kn' ? 'Kannada' : 'Hindi'})
+                                                    <span>
+                                                        {state.language === 'en' 
+                                                            ? 'Your Answer' 
+                                                            : t('interview.reply_label', { language: state.language === 'kn' ? t('interview.lang_kannada') : t('interview.lang_hindi') })}
+                                                    </span>
                                                 </label>
                                                 <div className="relative">
                                                     <textarea
@@ -997,64 +993,62 @@ export default function InterviewPage({
                                                         value={state.currentAnswer?.native || ''}
                                                         className="w-full p-4 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 text-lg resize-none focus:outline-none focus:ring-2 focus:ring-orange-200 transition-all"
                                                         rows={3}
-                                                        placeholder={state.isRecording ? "Listening..." : "Tap microphone to record answer..."}
                                                     />
                                                     <div className="absolute top-3 right-3 text-gray-400">
-                                                        📝
+                                                        <FileText className="w-5 h-5" />
                                                     </div>
                                                 </div>
                                             </div>
 
                                             {/* English Translation Block */}
-                                            <div className="space-y-2">
-                                                <label className="block text-sm font-medium text-gray-700 flex justify-between items-center">
-                                                    <span>English Translation</span>
-                                                    {state.currentAnswer && (
-                                                        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${state.currentAnswer.confidence >= 0.85 ? 'text-green-600 bg-green-50' : state.currentAnswer.confidence >= 0.7 ? 'text-yellow-600 bg-yellow-50' : 'text-red-600 bg-red-50'}`}>
-                                                            Confidence: {(state.currentAnswer.confidence * 100).toFixed(0)}%
-                                                        </span>
-                                                    )}
-                                                </label>
-                                                <div className="relative">
-                                                    <textarea
-                                                        readOnly
-                                                        value={state.currentAnswer?.english || ''}
-                                                        className="w-full p-4 rounded-xl border border-gray-300 bg-white text-gray-900 text-lg shadow-sm resize-none focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all font-medium"
-                                                        rows={3}
-                                                        placeholder="Translation will appear here..."
-                                                    />
-                                                    {state.currentAnswer && (
-                                                        <div className="absolute top-3 right-3 text-orange-400 text-xl animate-pulse">
-                                                            ✨
-                                                        </div>
-                                                    )}
+                                            {state.language !== 'en' && (
+                                                <div className="space-y-2">
+                                                    <label className="block text-sm font-medium text-gray-700 flex justify-between items-center">
+                                                        <span>{t('interview.translation_label')}</span>
+                                                        {state.currentAnswer && (
+                                                            <span className={`text-xs font-semibold px-2 py-1 rounded-full ${state.currentAnswer.confidence >= 0.85 ? 'text-green-600 bg-green-50' : state.currentAnswer.confidence >= 0.7 ? 'text-yellow-600 bg-yellow-50' : 'text-red-600 bg-red-50'}`}>
+                                                                {t('interview.confidence', { value: (state.currentAnswer.confidence * 100).toFixed(0) })}
+                                                            </span>
+                                                        )}
+                                                    </label>
+                                                    <div className="relative">
+                                                        <textarea
+                                                            readOnly
+                                                            value={state.currentAnswer?.english || ''}
+                                                            className="w-full p-4 rounded-xl border border-gray-300 bg-white text-gray-900 text-lg shadow-sm resize-none focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all font-medium"
+                                                            rows={3}
+                                                        />
+                                                        {state.currentAnswer && (
+                                                            <div className="absolute top-3 right-3 text-orange-400 text-xl animate-pulse">
+                                                                <Sparkles className="w-5 h-5" />
+                                                            </div>
+                                                        )}
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            )}
                                         </div>
 
                                         {/* Action Buttons Area */}
                                         <div className="flex items-center justify-center gap-4 pt-2">
                                             {state.currentState === 'reviewing' ? (
-                                                /* Review Mode Buttons */
                                                 <div className="flex gap-4 w-full">
                                                     <button
                                                         onClick={retryAnswer}
                                                         className="flex-1 py-3 px-4 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2 group"
                                                     >
-                                                        <span className="group-hover:-rotate-180 transition-transform duration-500">🔄</span>
-                                                        <span>Re-record</span>
+                                                        <RotateCcw className="w-4 h-4 group-hover:-rotate-180 transition-transform duration-500" />
+                                                        <span>{t('interview.rerecord')}</span>
                                                     </button>
 
                                                     <button
                                                         onClick={confirmAnswer}
                                                         className="flex-1 py-3 px-4 bg-orange-600 text-white rounded-lg font-medium hover:bg-orange-700 shadow-md transition-colors flex items-center justify-center gap-2 hover:shadow-lg transform active:scale-95"
                                                     >
-                                                        <span>✅</span>
-                                                        <span>Confirm & Continue</span>
+                                                        <CheckCircle2 className="w-4 h-4" />
+                                                        <span>{t('interview.confirm_continue')}</span>
                                                     </button>
                                                 </div>
                                             ) : !state.audioBlob ? (
-                                                /* Recording Start Button */
                                                 <button
                                                     onClick={state.isRecording ? stopRecording : startRecording}
                                                     className={`
@@ -1064,7 +1058,7 @@ export default function InterviewPage({
                                                             : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 shadow-sm'
                                                         }
                                                 `}
-                                                    title={state.isRecording ? "Stop Recording" : "Voice Input"}
+                                                    title={state.isRecording ? t('interview.stop_recording') : t('interview.voice_input')}
                                                 >
                                                     {state.isRecording && (
                                                         <span className="absolute -top-1 -right-1 flex h-3 w-3">
@@ -1072,11 +1066,9 @@ export default function InterviewPage({
                                                             <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
                                                         </span>
                                                     )}
-                                                    <span className="text-lg">{state.isRecording ? '⏹️' : '🎤'}</span>
-                                                    <span>{state.isRecording ? 'Stop Recording' : 'Voice Input'}</span>
+                                                    <span>{state.isRecording ? t('interview.stop_recording') : t('interview.voice_input')}</span>
                                                 </button>
                                             ) : (
-                                                /* Pre-submission Review Buttons */
                                                 <div className="flex gap-2 items-center animate-in fade-in slide-in-from-bottom-4 w-full justify-center">
                                                     <button
                                                         onClick={() => {
@@ -1085,7 +1077,7 @@ export default function InterviewPage({
                                                         }}
                                                         className="flex items-center space-x-2 px-6 py-3 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium shadow-sm transition-colors"
                                                     >
-                                                        <span>▶️ Listen</span>
+                                                        <span>{t('conversation.common.listen')}</span>
                                                     </button>
 
                                                     <button
@@ -1093,19 +1085,19 @@ export default function InterviewPage({
                                                         disabled={state.isProcessing}
                                                         className="flex items-center space-x-2 px-8 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 shadow-md transition-colors font-medium"
                                                     >
-                                                        <span>{state.isProcessing ? 'Transcribing...' : 'Transcribe'}</span>
+                                                        <span>{state.isProcessing ? t('interview.transcribing') : t('interview.transcribe')}</span>
                                                     </button>
 
                                                     <button
                                                         onClick={() => {
-                                                            if (window.confirm('Discard recording?')) {
+                                                            if (window.confirm(t('interview.discard_confirm'))) {
                                                                 setState(prev => ({ ...prev, audioBlob: null }));
                                                             }
                                                         }}
                                                         className="p-3 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                                        title="Discard Recording"
+                                                        title={t('interview.discard_recording')}
                                                     >
-                                                        🗑️
+                                                        <Trash2 className="w-5 h-5" />
                                                     </button>
                                                 </div>
                                             )}
@@ -1117,12 +1109,12 @@ export default function InterviewPage({
 
                     {state.currentState === 'completed' && (
                         <div className="text-center py-16">
-                            <div className="text-7xl mb-6 animate-bounce">🎉</div>
+                            <PartyPopper className="w-16 h-16 mx-auto mb-6 text-terracotta animate-bounce" />
                             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">
-                                Interview Complete!
+                                {t('interview.complete')}
                             </h2>
                             <p className="text-lg text-gray-600 mb-4">
-                                Generating your personalized listing...
+                                {t('interview.generating_listing')}
                             </p>
                             <div className="flex justify-center">
                                 <div className="animate-spin rounded-full h-8 w-8 border-2 border-green-200 border-t-green-500"></div>
@@ -1130,7 +1122,15 @@ export default function InterviewPage({
                         </div>
                     )}
                 </div>
-            </div >
-        </div >
+            </div>
+        </div>
     );
 }
+
+
+
+
+
+
+
+

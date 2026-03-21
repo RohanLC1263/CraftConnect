@@ -12,13 +12,13 @@ import os
 from typing import Dict, Any
 from .base_backend import LLMBackend
 
-# Issue 56: Make requests optional to prevent ImportError
+# Issue 56: Use httpx for async support
 try:
-    import requests
-    REQUESTS_AVAILABLE = True
+    import httpx
+    HTTPX_AVAILABLE = True
 except ImportError:
-    requests = None
-    REQUESTS_AVAILABLE = False
+    httpx = None
+    HTTPX_AVAILABLE = False
 
 logger = logging.getLogger(__name__)
 
@@ -39,16 +39,19 @@ class OllamaBackend(LLMBackend):
         
         logger.info(f"OllamaBackend initialized: {self.base_url}")
     
-    def generate(
+    async def generate(
         self,
         prompt: str,
         max_tokens: int = 500,
         temperature: float = 0.3,
         **kwargs
     ) -> Dict[str, Any]:
-        """Generate text using Ollama API"""
+        """Generate text using Ollama API (Async)"""
         start_time = time.time()
         
+        if not HTTPX_AVAILABLE:
+             return self._error_response("DEPENDENCY_ERROR", "httpx not installed")
+
         try:
             payload = {
                 "model": self.model_name,
@@ -61,11 +64,12 @@ class OllamaBackend(LLMBackend):
             }
             
             # Use longer timeout for actual generation (30s)
-            response = requests.post(
-                self.generate_endpoint,
-                json=payload,
-                timeout=30
-            )
+            async with httpx.AsyncClient() as client:
+                response = await client.post(
+                    self.generate_endpoint,
+                    json=payload,
+                    timeout=30.0
+                )
             
             if response.status_code != 200:
                 return self._error_response("HTTP_ERROR", f"Status {response.status_code}")
@@ -88,25 +92,29 @@ class OllamaBackend(LLMBackend):
                 "model": self.model_name
             }
             
-        except requests.exceptions.ConnectionError:
+        except httpx.ConnectError:
             return self._error_response("OFFLINE", "Ollama server not reachable")
-        except requests.exceptions.Timeout:
+        except httpx.TimeoutException:
             return self._error_response("TIMEOUT", "Generation timeout")
         except Exception as e:
             logger.error(f"Ollama generation failed: {e}")
             return self._error_response("GENERATION_ERROR", str(e))
     
-    def health_check(self) -> bool:
+    async def health_check(self) -> bool:
         """
-        CRITICAL: Fast, non-blocking health check with 2-second timeout.
+        CRITICAL: Fast, non-blocking health check with 2-second timeout (Async).
         Must fail fast to not delay fallback chain.
         """
+        if not HTTPX_AVAILABLE:
+            return False
+
         try:
             # Quick ping to /api/tags endpoint
-            response = requests.get(
-                f"{self.base_url}/api/tags",
-                timeout=self.timeout  # 2 seconds max
-            )
+            async with httpx.AsyncClient() as client:
+                response = await client.get(
+                    f"{self.base_url}/api/tags",
+                    timeout=self.timeout  # 2 seconds max
+                )
             
             if response.status_code == 200:
                 logger.debug("Ollama health check: OK")
@@ -115,10 +123,10 @@ class OllamaBackend(LLMBackend):
                 logger.debug(f"Ollama health check failed: HTTP {response.status_code}")
                 return False
                 
-        except requests.exceptions.Timeout:
+        except httpx.TimeoutException:
             logger.debug("Ollama health check: timeout (not running)")
             return False
-        except requests.exceptions.ConnectionError:
+        except httpx.ConnectError:
             logger.debug("Ollama health check: connection refused (not running)")
             return False
         except Exception as e:

@@ -71,7 +71,7 @@ class MarketIntelligenceAgent(BaseAgent):
         
         return True, None
     
-    def execute(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
+    async def execute(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
         """
         Execute experimental market analysis.
         Returns MarketSnapshot URI.

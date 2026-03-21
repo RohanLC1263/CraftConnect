@@ -1,4 +1,4 @@
-"""
+﻿"""
 RAGRetrieverAgent - Heritage Knowledge Graph retrieval (Phase 9)
 
 Queries the curated Heritage KG using metadata-first filtering, semantic search,
@@ -27,6 +27,7 @@ class RAGRetrieverAgent(BaseAgent):
     AGENT_VERSION = "v1.1"  # Phase 9
 
     def __init__(self, **kwargs):
+        from pathlib import Path
         super().__init__(**kwargs)
 
         self.vector_store = None
@@ -35,18 +36,53 @@ class RAGRetrieverAgent(BaseAgent):
         try:
             self.vector_store = get_vector_store()
             if self.vector_store is None:
-                raise RuntimeError("get_vector_store() returned None")
-
+                raise RuntimeError(
+                    "get_vector_store() returned None"
+                )
             self._ensure_knowledge_loaded()
-            self.logger.info(f"{self.AGENT_NAME} initialized (Phase 9)")
-
-        except Exception:
-            self.enabled = False
-            self.vector_store = None
-            self.logger.exception("ChromaDB initialization failed")
-            self.logger.warning(
-                "RAGRetrieverAgent disabled — continuing without RAG"
+            self.logger.info(
+                f"{self.AGENT_NAME} initialized "
+                f"(Phase 9)"
             )
+        except Exception as e:
+            self.logger.warning(
+                f"ChromaDB first attempt failed: "
+                f"{e}. Attempting auto-recovery..."
+            )
+            try:
+                chroma_path = Path("data/chroma_db")
+                should_reset = any(
+                    marker in str(e).lower()
+                    for marker in ["corrupt", "malformed", "sqlite", "database disk image is malformed"]
+                )
+                if should_reset and chroma_path.exists():
+                    import shutil
+                    shutil.rmtree(chroma_path)
+                    self.logger.info(
+                        "Deleted corrupted ChromaDB. "
+                        "Retrying initialization..."
+                    )
+                elif not should_reset:
+                    self.logger.warning(
+                        "Skipping ChromaDB deletion because the failure does not look like on-disk corruption."
+                    )
+                self.vector_store = get_vector_store()
+                if self.vector_store is None:
+                    raise RuntimeError(
+                        "get_vector_store() returned "
+                        "None after recovery"
+                    )
+                self._ensure_knowledge_loaded()
+                self.logger.info(
+                    f"{self.AGENT_NAME} initialized "
+                    f"after auto-recovery (Phase 9)"
+                )
+            except Exception as recovery_error:
+                self.enabled = False
+                self.vector_store = None
+                self.logger.exception(
+                    "ChromaDB auto-recovery failed"
+                )
 
     # ---------------------------------------------------------------------
     # Internal helpers
@@ -91,14 +127,14 @@ class RAGRetrieverAgent(BaseAgent):
     # Main execution
     # ---------------------------------------------------------------------
 
-    def execute(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
+    async def execute(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Execute RAG retrieval (Phase 9).
+        Execute RAG retrieval (Phase 9) - Async.
         """
 
         if not self.enabled or self.vector_store is None:
             self.logger.warning(
-                "RAGRetrieverAgent disabled — skipping retrieval"
+                "RAGRetrieverAgent disabled â€” skipping retrieval"
             )
             return {
                 "rag_retrieval_uri": None,
@@ -116,27 +152,93 @@ class RAGRetrieverAgent(BaseAgent):
             "predicted_class", "UNKNOWN"
         )
 
+        # Extract craft name from enum (e.g., "CraftClass.PICHWAI" -> "PICHWAI")
+        if "." in str(predicted_class):
+            craft_name = str(predicted_class).split(".")[-1]
+        else:
+            craft_name = str(predicted_class)
+        
         self.logger.info(
-            f"Retrieving knowledge for class: {predicted_class}"
+            f"Retrieving knowledge for class: {predicted_class} (craft_name: {craft_name})"
         )
 
         # --------------------------------------------------
         # Query construction
         # --------------------------------------------------
 
+        # Extract confirmed facts if available
+        confirmed_facts = inputs.get("confirmed_facts")
+        visual_enrichment = ""
+
+        if confirmed_facts:
+            confirmed_present = confirmed_facts.get(
+                "confirmed_present", []
+            )
+            visible_chars = confirmed_facts.get(
+                "visible_characters", []
+            )
+            confirmed_style = confirmed_facts.get(
+                "confirmed_style", ""
+            )
+            
+            # Build visual enrichment string
+            all_visual_terms = []
+            if confirmed_present:
+                all_visual_terms.extend(
+                    confirmed_present[:8]
+                )
+            if visible_chars:
+                all_visual_terms.extend(
+                    visible_chars[:3]
+                )
+            if confirmed_style:
+                all_visual_terms.append(confirmed_style)
+            
+            if all_visual_terms:
+                visual_enrichment = (
+                    " ".join(all_visual_terms)
+                )
+
         if predicted_class != "UNKNOWN":
             style_phrase = (
-                str(predicted_class).replace("_", " ").title()
+                craft_name.replace("_", " ").title()
             )
-            query_text = (
-                f"{style_phrase}: Traditional art form origin "
-                "technique materials visual characteristics"
-            )
+            if visual_enrichment:
+                query_text = (
+                    f"{style_phrase}: "
+                    f"{visual_enrichment} "
+                    f"traditional art form origin "
+                    f"technique materials visual "
+                    f"characteristics iconography "
+                    f"sacred vocabulary symbols "
+                    f"devotional significance"
+                )
+            else:
+                query_text = (
+                    f"{style_phrase}: "
+                    f"Traditional art form origin "
+                    f"technique materials visual "
+                    f"characteristics iconography "
+                    f"sacred vocabulary symbols "
+                    f"devotional significance"
+                )
         else:
-            query_text = (
-                "Traditional painting style origin "
-                "technique materials visual characteristics"
-            )
+            if visual_enrichment:
+                query_text = (
+                    f"{visual_enrichment} traditional "
+                    f"painting style origin technique "
+                    f"materials visual characteristics"
+                )
+            else:
+                query_text = (
+                    "Traditional painting style origin "
+                    "technique materials visual "
+                    "characteristics"
+                )
+
+        self.logger.info(
+            f"[RAG] Query built: {query_text[:100]}..."
+        )
 
         # --------------------------------------------------
         # Vector retrieval
@@ -147,9 +249,9 @@ class RAGRetrieverAgent(BaseAgent):
             k=25,
             min_similarity=0.0,
             metadata_filter={
-                "style_name": predicted_class
+                "style_name": craft_name
             }
-            if predicted_class != "UNKNOWN"
+            if craft_name != "UNKNOWN"
             else None,
         )
 
@@ -205,7 +307,7 @@ class RAGRetrieverAgent(BaseAgent):
             relevance = float(cand.get("similarity", 0.0))
 
             if not meta.get("allowed_for_generation", True):
-                if relevance > 0.35 and blocked_info is None:
+                if relevance > 0.70 and blocked_info is None:
                     blocked_info = {
                         "reason": meta.get(
                             "disallowed_reason",

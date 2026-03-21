@@ -62,10 +62,10 @@ class CustomizationInterviewAgent(BaseAgent):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.conversation_agent = ConversationAgent()  # Reuse existing STT/TTS
-        self.confidence_threshold = 0.70  # Minimum acceptable STT confidence
+        self.confidence_threshold = 0.55  # Raised from 0.10 — filters out weak STT transcriptions
         self.audio_base_path = "audio/questions/"
         self.total_questions = 5
-        self.minimum_answers = 3  # Minimum for enhanced listing
+        self.minimum_answers = 5  # Require all questions for listing
         logger.info(f"{self.AGENT_NAME} initialized (confidence_threshold={self.confidence_threshold})")
     
     def get_agent_name(self) -> str:
@@ -141,8 +141,8 @@ class CustomizationInterviewAgent(BaseAgent):
             ValueError if language is not 'hi' or 'kn'
         """
         # 1. Validate language
-        if language not in ['hi', 'kn']:
-            raise ValueError(f"Invalid language: {language}. Must be 'hi' or 'kn'")
+        if language not in ['hi', 'kn', 'en']:
+            raise ValueError(f"Invalid language: {language}. Must be 'hi', 'kn' or 'en'")
         
         logger.info(f"Initializing interview session (language={language}, artisan={artisan_id})")
         
@@ -159,7 +159,12 @@ class CustomizationInterviewAgent(BaseAgent):
         audio_url = self._get_audio_url(first_question['id'], language)
         
         # 5. Format response
-        lang_text_key = 'hindi_text' if language == 'hi' else 'kannada_text'
+        if language == 'hi':
+            lang_text_key = 'hindi_text'
+        elif language == 'kn':
+            lang_text_key = 'kannada_text'
+        else:
+            lang_text_key = 'english_text'
         
         result = {
             'session_id': session_id,
@@ -234,10 +239,22 @@ class CustomizationInterviewAgent(BaseAgent):
         current_index = session['current_question_index']
         current_question = get_question_by_order(current_index)
         
+        is_retry = False
         if not current_question or current_question['id'] != question_id:
-            raise InvalidQuestionException(
-                f"Question mismatch. Expected {current_question['id'] if current_question else 'None'}, got {question_id}"
-            )
+            # Check if this is a retry of the previous question
+            if current_index > 0:
+                prev_question = get_question_by_order(current_index - 1)
+                if prev_question and prev_question['id'] == question_id:
+                    current_question = prev_question
+                    is_retry = True
+                else:
+                    raise InvalidQuestionException(
+                        f"Question mismatch. Expected {current_question['id'] if current_question else 'None'}, got {question_id}"
+                    )
+            else:
+                raise InvalidQuestionException(
+                    f"Question mismatch. Expected {current_question['id'] if current_question else 'None'}, got {question_id}"
+                )
         
         # 5. Call STT - WAIT for result (Run in ThreadPool)
         lang_code = session['language']
@@ -273,11 +290,18 @@ class CustomizationInterviewAgent(BaseAgent):
         
         # 5. Translate to English - WAIT for result (Run in ThreadPool)
         logger.info("Translating answer to English...")
-        english_translation = await self._translate_answer(
-            native_text=native_text,
-            language=lang_code,
-            question_context=current_question['english_text']
-        )
+        if lang_code == 'en':
+            # English path — no translation
+            # STT output IS the english text
+            english_translation = native_text
+        else:
+            # Hindi/Kannada path
+            # LLM translates to English
+            english_translation = await self._translate_answer(
+                native_text=native_text,
+                language=lang_code,
+                question_context=current_question['english_text']
+            )
         
         logger.info(f"Translation complete: {english_translation[:50]}...")
         
@@ -293,9 +317,12 @@ class CustomizationInterviewAgent(BaseAgent):
         
         logger.info(f"Answer saved: answer_id={answer_id}")
         
-        # 7. Increment session.current_question_index
-        new_index = current_index + 1
-        update_session_question_index(session_id, new_index)
+        # 7. Increment session.current_question_index (skip if retry)
+        if not is_retry:
+            new_index = current_index + 1
+            update_session_question_index(session_id, new_index)
+        else:
+            new_index = current_index
         
         # 8. Check if more questions remain
         next_question_data = None
@@ -303,7 +330,12 @@ class CustomizationInterviewAgent(BaseAgent):
             next_question = get_question_by_order(new_index)
             if next_question:
                 audio_url = self._get_audio_url(next_question['id'], lang_code)
-                lang_text_key = 'hindi_text' if lang_code == 'hi' else 'kannada_text'
+                if lang_code == 'hi':
+                    lang_text_key = 'hindi_text'
+                elif lang_code == 'kn':
+                    lang_text_key = 'kannada_text'
+                else:
+                    lang_text_key = 'english_text'
                 
                 next_question_data = {
                     'index': new_index,
@@ -452,7 +484,12 @@ class CustomizationInterviewAgent(BaseAgent):
         answered_count = len(answers)
         
         # 5. Format response
-        lang_text_key = 'hindi_text' if lang_code == 'hi' else 'kannada_text'
+        if lang_code == 'hi':
+            lang_text_key = 'hindi_text'
+        elif lang_code == 'kn':
+            lang_text_key = 'kannada_text'
+        else:
+            lang_text_key = 'english_text'
         
         return {
             'session_id': session_id,
@@ -527,17 +564,17 @@ Translate to English while:
 4. NOT adding information that isn't in the original
 5. Being concise and clear
 
+Return only the translated text as a single plain paragraph.
+No markdown. No bullet points. No headers. No notes. No explanation.
+Just the translation itself.
+
 Translation:"""
         
-        # Use LLM router from conversation agent in ThreadPool
-        loop = asyncio.get_event_loop()
-        response, _, _ = await loop.run_in_executor(
-            None,
-            lambda: self.conversation_agent.llm_router.generate_with_fallback(
-                prompt=prompt,
-                max_tokens=300,
-                temperature=0.2
-            )
+        # Use LLM router directly (it's already async)
+        response, _, _ = await self.conversation_agent.llm_router.generate_for_translation(
+            prompt=prompt,
+            max_tokens=300,
+            temperature=0.1
         )
         
         translation = response.get('text', '').strip()

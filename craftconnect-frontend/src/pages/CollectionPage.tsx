@@ -27,19 +27,17 @@ export default function CollectionPage() {
             try {
                 setError(null)
                 const res = await apiFetch("/api/missions")
-                if (!res.ok) throw new Error("Failed to load missions")
+                if (!res.ok) throw new Error(t("collection.error.load_missions"))
                 const data: Mission[] = await res.json()
 
-                // Filter for sealed/curated missions
                 const sealedMissions = data.filter(
                     (m) => m.status === "CURATED_CATALOG" || m.status === "COMPLETED"
                 )
 
-                // Transform to CatalogEntry format
                 const catalogEntries: CatalogEntry[] = sealedMissions.map((m, index) => ({
                     catalog_entry_id: `CC-${String(index + 1).padStart(3, '0')}`,
                     mission_id: m.mission_id,
-                    title: m.title || "Untitled Work",
+                    title: m.title || t("collection.card.untitled"),
                     image_url: m.thumbnail || "/placeholder.svg",
                     cataloged_date: m.created_at || new Date().toISOString(),
                     state: "sealed" as const
@@ -56,10 +54,9 @@ export default function CollectionPage() {
         }
 
         void run()
-    }, [])
+    }, [t])
 
     const handleEntryClick = (entryId: string) => {
-        // Find the mission_id for this entry
         const entry = entries.find(e => e.catalog_entry_id === entryId)
         if (entry?.mission_id) {
             navigate(`/report/${entry.mission_id}`)
@@ -84,10 +81,10 @@ export default function CollectionPage() {
             const res = await apiFetch(`/api/mission/${entry.mission_id}?force=true`, { method: "DELETE" })
             if (!res.ok) {
                 if (res.status === 401) {
-                    throw new Error('Unauthorized (missing API key). Set VITE_API_KEY in craftconnect-frontend/.env.local to match STUDIO_API_KEY.')
+                    throw new Error(t("collection.error.unauthorized"))
                 }
                 const detail = await res.text().catch(() => "")
-                throw new Error(detail || "Failed to delete entry")
+                throw new Error(detail || t("collection.toast.delete_failed"))
             }
             toast({ title: t("collection.toast.deleted"), description: entry.title })
         } catch (e) {
@@ -114,10 +111,10 @@ export default function CollectionPage() {
             )
             if (!res.ok) {
                 if (res.status === 401) {
-                    throw new Error('Unauthorized (missing API key). Set VITE_API_KEY in craftconnect-frontend/.env.local to match STUDIO_API_KEY.')
+                    throw new Error(t("collection.error.unauthorized"))
                 }
                 const detail = await res.text().catch(() => "")
-                throw new Error(detail || "Failed to delete collection")
+                throw new Error(detail || t("collection.toast.clean_failed"))
             }
             toast({ title: t("collection.toast.clean_success") })
         } catch (e) {
@@ -153,7 +150,7 @@ export default function CollectionPage() {
     }
 
     return (
-        <div className="p-8 md:p-12">
+        <div className="px-8 pt-8 pb-12 md:px-12 md:pt-8 md:pb-12">
             <PrivateCollection
                 entries={entries}
                 onEntryClick={handleEntryClick}
@@ -164,3 +161,4 @@ export default function CollectionPage() {
         </div>
     )
 }
+

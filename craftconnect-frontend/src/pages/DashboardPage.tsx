@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Plus, Clock, FileText, ExternalLink, Trash2 } from "lucide-react"
-import { formatDistanceToNow } from "date-fns"
 
 import { apiFetch } from "@/lib/api"
 import { toast } from "@/hooks/use-toast"
@@ -19,7 +18,7 @@ interface MissionSummary {
 }
 
 export default function DashboardPage() {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
     const navigate = useNavigate()
     const [missions, setMissions] = useState<MissionSummary[]>([])
     const [loading, setLoading] = useState(true)
@@ -42,7 +41,7 @@ export default function DashboardPage() {
             const res = await apiFetch(`/api/mission/${mission.mission_id}${forceParam}`, { method: "DELETE" })
             if (!res.ok) {
                 if (res.status === 401) {
-                    throw new Error(t("error.unauthorized") + ' (missing API key)')
+                    throw new Error(`${t("error.unauthorized")} (${t("error.missing_api_key")})`)
                 }
                 const detail = await res.text().catch(() => "")
                 throw new Error(detail || t("dashboard.toast.delete_failed"))
@@ -72,7 +71,7 @@ export default function DashboardPage() {
             )
             if (!res.ok) {
                 if (res.status === 401) {
-                    throw new Error(t("error.unauthorized") + ' (missing API key)')
+                    throw new Error(`${t("error.unauthorized")} (${t("error.missing_api_key")})`)
                 }
                 const detail = await res.text().catch(() => "")
                 throw new Error(detail || t("dashboard.toast.delete_failed"))
@@ -95,17 +94,16 @@ export default function DashboardPage() {
                 const res = await apiFetch("/api/missions")
                 if (res.ok) {
                     const data = await res.json()
-                    // Sort by newest first if backend doesn't
                     const sorted = data.sort((a: any, b: any) =>
                         new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
                     )
                     setMissions(sorted)
                 } else {
-                    setError("Failed to load missions")
+                    setError(t("collection.error.load_missions"))
                 }
             } catch (error) {
                 console.error("Failed to fetch missions", error)
-                setError("Failed to load missions")
+                setError(t("collection.error.load_missions"))
             } finally {
                 setLoading(false)
             }
@@ -113,30 +111,47 @@ export default function DashboardPage() {
         fetchMissions()
     }, [])
 
-    // Helper for Status Translations
     const getStatusLabel = (status: string) => {
-        const s = status.toUpperCase();
-        if (s === "CURATED_CATALOG") return t("mission.status.completed"); // Or verified/sealed
-        if (s === "COMPLETED") return t("mission.status.completed");
-        if (s === "FAILED") return t("mission.status.failed");
-        if (s === "PENDING" || s === "CREATED") return t("mission.status.pending");
-        return t("mission.status.progress");
-    };
+        const s = status.toUpperCase()
+        if (s === "CURATED_CATALOG") return t("mission.status.completed")
+        if (s === "COMPLETED") return t("mission.status.progress")
+        if (s === "FAILED") return t("mission.status.failed")
+        if (s === "PENDING" || s === "CREATED") return t("mission.status.pending")
+        return t("mission.status.progress")
+    }
+
+    const formatRelativeTime = (value: string) => {
+        if (!value) return t("dashboard.card.unknown_time")
+
+        const date = new Date(value)
+        if (Number.isNaN(date.getTime())) return t("dashboard.card.unknown_time")
+
+        const diffMs = date.getTime() - Date.now()
+        const diffMinutes = Math.round(diffMs / (1000 * 60))
+        const absMinutes = Math.abs(diffMinutes)
+        const formatter = new Intl.RelativeTimeFormat(i18n.language || "en", { numeric: "auto" })
+
+        if (absMinutes < 60) return formatter.format(diffMinutes, "minute")
+
+        const diffHours = Math.round(diffMinutes / 60)
+        if (Math.abs(diffHours) < 24) return formatter.format(diffHours, "hour")
+
+        const diffDays = Math.round(diffHours / 24)
+        if (Math.abs(diffDays) < 30) return formatter.format(diffDays, "day")
+
+        const diffMonths = Math.round(diffDays / 30)
+        if (Math.abs(diffMonths) < 12) return formatter.format(diffMonths, "month")
+
+        const diffYears = Math.round(diffDays / 365)
+        return formatter.format(diffYears, "year")
+    }
 
     const handleMissionClick = (m: MissionSummary) => {
-        // Intelligent routing based on status
-        const s = m.status.toUpperCase()
-        if (["SUCCESS", "CURATED_CATALOG", "COMPLETED", "READY_FOR_REVIEW"].includes(s)) {
-            navigate(`/report/${m.mission_id}`)
-        } else {
-            // Drafts, Failed, In Progress -> Studio
-            navigate(`/studio/${m.mission_id}`)
-        }
+        navigate(`/studio/${m.mission_id}`)
     }
 
     return (
-        <div className="flex flex-col items-start justify-start pt-8 p-8 md:p-12 min-h-[calc(100vh-80px)] animate-fade-up max-w-7xl mx-auto w-full">
-
+        <div className="flex flex-col items-start justify-start px-8 pt-8 pb-12 md:px-12 md:pt-8 md:pb-12 min-h-[calc(100vh-80px)] animate-fade-up max-w-7xl mx-auto w-full">
             <div className="flex justify-between items-center w-full mb-12">
                 <div>
                     <h1 className="text-4xl font-serif text-midnight-indigo tracking-tight font-medium mb-2">
@@ -160,7 +175,7 @@ export default function DashboardPage() {
                     )}
                     <Button
                         size="lg"
-                        className="bg-terracotta hover:bg-terracotta-dark text-white rounded-full px-8 shadow-lg transition-all hover:scale-105"
+                        className="h-auto min-h-10 bg-terracotta hover:bg-terracotta-dark text-white rounded-full px-8 py-3 leading-[1.35] shadow-lg transition-all hover:scale-105"
                         onClick={() => navigate("/mission/new")}
                     >
                         <Plus className="mr-2 h-5 w-5" />
@@ -184,9 +199,11 @@ export default function DashboardPage() {
                         <FileText size={32} />
                     </div>
                     <h3 className="text-xl font-semibold text-stone-600 mb-2">{t("dashboard.no_missions")}</h3>
-                    {/* <p className="text-stone-500 max-w-md text-center mb-6">Start your first analysis to begin documenting your heritage collection.</p> */}
-                    {/* Using dashboard.no_missions combined or separate key */}
-                    <Button variant="outline" onClick={() => navigate("/mission/new")}>
+                    <Button
+                        variant="outline"
+                        className="h-auto min-h-10 py-3 leading-[1.35]"
+                        onClick={() => navigate("/mission/new")}
+                    >
                         {t("dashboard.cta")}
                     </Button>
                 </div>
@@ -205,8 +222,8 @@ export default function DashboardPage() {
                                     void handleDeleteMission(m)
                                 }}
                                 className="absolute top-3 left-3 z-10 inline-flex items-center justify-center h-9 w-9 rounded-full bg-white/90 backdrop-blur-md border border-stone-200 text-stone-700 hover:bg-white hover:text-red-600 transition-colors shadow-sm"
-                                aria-label={`Delete ${m.title}`}
-                                title="Delete"
+                                aria-label={`${t("dashboard.card.delete")} ${m.title}`}
+                                title={t("dashboard.card.delete")}
                             >
                                 <Trash2 size={16} />
                             </button>
@@ -247,12 +264,10 @@ export default function DashboardPage() {
                                     <div className="flex items-center text-sm text-muted-foreground gap-4">
                                         <div className="flex items-center gap-1">
                                             <Clock size={14} />
-                                            <span>
-                                                {m.created_at ? formatDistanceToNow(new Date(m.created_at), { addSuffix: true }) : "Unknown"}
-                                            </span>
+                                            <span>{formatRelativeTime(m.created_at)}</span>
                                         </div>
                                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity text-terracotta font-medium ml-auto">
-                                            <span>{t("dashboard.status.open", "Open")}</span>
+                                            <span>{t("dashboard.status.open")}</span>
                                             <ExternalLink size={14} />
                                         </div>
                                     </div>
@@ -265,3 +280,4 @@ export default function DashboardPage() {
         </div>
     )
 }
+

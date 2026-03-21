@@ -10,9 +10,12 @@ from pathlib import Path
 from typing import Dict, Any, List, Optional
 import logging
 
+import os
+
 logger = logging.getLogger("sqlite_community")
 
-DB_PATH = Path("craftconnect.db")
+DATA_DIR = Path(os.getenv("CRAFTCONNECT_DATA_DIR", "data"))
+DB_PATH = DATA_DIR / "craftconnect.db"
 
 
 def init_database():

@@ -9,13 +9,135 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 
+import os
+
 logger = logging.getLogger(__name__)
 
-DB_PATH = Path("craftconnect.db")
+# Use data directory from environment so it works in Docker (/app/data is writable)
+DATA_DIR = Path(os.getenv("CRAFTCONNECT_DATA_DIR", "data"))
+DB_PATH = DATA_DIR / "craftconnect.db"
+_DB_READY = False
+
+DEFAULT_QUESTIONS = [
+    (
+        "subject_matter",
+        0,
+        "subject",
+        "What is depicted in this painting? What story does it tell?",
+        "\u0907\u0938 \u092a\u0947\u0902\u091f\u093f\u0902\u0917 \u092e\u0947\u0902 \u0915\u094d\u092f\u093e \u0926\u093f\u0916\u093e\u092f\u093e \u0917\u092f\u093e \u0939\u0948? \u092f\u0939 \u0915\u094c\u0928 \u0938\u0940 \u0915\u0939\u093e\u0928\u0940 \u092c\u0924\u093e\u0924\u0940 \u0939\u0948?",
+        "\u0c88 \u0c9a\u0cbf\u0ca4\u0ccd\u0cb0\u0ca6\u0cb2\u0ccd\u0cb2\u0cbf \u0c8f\u0ca8\u0cc1 \u0ca4\u0ccb\u0cb0\u0cbf\u0cb8\u0cb2\u0cbe\u0c97\u0cbf\u0ca6\u0cc6? \u0c87\u0ca6\u0cc1 \u0caf\u0cbe\u0cb5 \u0c95\u0ca5\u0cc6\u0caf\u0ca8\u0ccd\u0ca8\u0cc1 \u0cb9\u0cc7\u0cb3\u0cc1\u0ca4\u0ccd\u0ca4\u0ca6\u0cc6?",
+    ),
+    (
+        "special_technique",
+        1,
+        "technique",
+        "What special techniques or methods did you use in this painting?",
+        "\u0907\u0938 \u092a\u0947\u0902\u091f\u093f\u0902\u0917 \u092e\u0947\u0902 \u0906\u092a\u0928\u0947 \u0915\u094c\u0928 \u0938\u0940 \u0916\u093e\u0938 \u0924\u0915\u0928\u0940\u0915 \u092f\u093e \u0935\u093f\u0927\u093f \u0915\u093e \u0907\u0938\u094d\u0924\u0947\u092e\u093e\u0932 \u0915\u093f\u092f\u093e?",
+        "\u0c88 \u0c9a\u0cbf\u0ca4\u0ccd\u0cb0\u0ca6\u0cb2\u0ccd\u0cb2\u0cbf \u0ca8\u0cc0\u0cb5\u0cc1 \u0caf\u0cbe\u0cb5 \u0cb5\u0cbf\u0cb6\u0cc7\u0cb7 \u0ca4\u0c82\u0ca4\u0ccd\u0cb0 \u0c85\u0ca5\u0cb5\u0cbe \u0cb5\u0cbf\u0ca7\u0cbe\u0ca8\u0cb5\u0ca8\u0ccd\u0ca8\u0cc1 \u0cac\u0cb3\u0cb8\u0cbf\u0ca6\u0ccd\u0ca6\u0cc0\u0cb0\u0cbf?",
+    ),
+    (
+        "time_investment",
+        2,
+        "time",
+        "How long did it take you to create this piece?",
+        "\u0907\u0938 \u0915\u0932\u093e\u0915\u0943\u0924\u093f \u0915\u094b \u092c\u0928\u093e\u0928\u0947 \u092e\u0947\u0902 \u0906\u092a\u0915\u094b \u0915\u093f\u0924\u0928\u093e \u0938\u092e\u092f \u0932\u0917\u093e?",
+        "\u0c88 \u0c95\u0cb2\u0cbe\u0c95\u0cc3\u0ca4\u0cbf\u0caf\u0ca8\u0ccd\u0ca8\u0cc1 \u0cb0\u0c9a\u0cbf\u0cb8\u0cb2\u0cc1 \u0ca8\u0cbf\u0cae\u0c97\u0cc6 \u0c8e\u0cb7\u0ccd\u0c9f\u0cc1 \u0cb8\u0cae\u0caf \u0ca4\u0cc6\u0c97\u0cc6\u0ca6\u0cc1\u0c95\u0cca\u0c82\u0ca1\u0cbf\u0ca4\u0cc1?",
+    ),
+    (
+        "personal_inspiration",
+        3,
+        "story",
+        "What inspired you to create this specific piece? Is there a personal story?",
+        "\u0907\u0938 \u0935\u093f\u0936\u0947\u0937 \u0915\u0932\u093e\u0915\u0943\u0924\u093f \u0915\u094b \u092c\u0928\u093e\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u0906\u092a\u0915\u094b \u0915\u093f\u0938 \u092c\u093e\u0924 \u0928\u0947 \u092a\u094d\u0930\u0947\u0930\u093f\u0924 \u0915\u093f\u092f\u093e? \u0915\u094d\u092f\u093e \u0915\u094b\u0908 \u0935\u094d\u092f\u0915\u094d\u0924\u093f\u0917\u0924 \u0915\u0939\u093e\u0928\u0940 \u0939\u0948?",
+        "\u0c88 \u0ca8\u0cbf\u0cb0\u0ccd\u0ca6\u0cbf\u0cb7\u0ccd\u0c9f \u0c95\u0cb2\u0cbe\u0c95\u0cc3\u0ca4\u0cbf\u0caf\u0ca8\u0ccd\u0ca8\u0cc1 \u0cb0\u0c9a\u0cbf\u0cb8\u0cb2\u0cc1 \u0ca8\u0cbf\u0cae\u0c97\u0cc6 \u0c8f\u0ca8\u0cc1 \u0caa\u0ccd\u0cb0\u0cc7\u0cb0\u0ca3\u0cc6 \u0ca8\u0cc0\u0ca1\u0cbf\u0ca4\u0cc1? \u0cb5\u0cc8\u0caf\u0c95\u0ccd\u0ca4\u0cbf\u0c95 \u0c95\u0ca5\u0cc6 \u0c87\u0ca6\u0cc6\u0caf\u0cc7?",
+    ),
+    (
+        "unique_elements",
+        4,
+        "uniqueness",
+        "What makes this painting unique or different from others?",
+        "\u092f\u0939 \u092a\u0947\u0902\u091f\u093f\u0902\u0917 \u0926\u0942\u0938\u0930\u094b\u0902 \u0938\u0947 \u0905\u0932\u0917 \u092f\u093e \u0916\u093e\u0938 \u0915\u094d\u092f\u094b\u0902 \u0939\u0948?",
+        "\u0c88 \u0c9a\u0cbf\u0ca4\u0ccd\u0cb0\u0cb5\u0ca8\u0ccd\u0ca8\u0cc1 \u0c87\u0ca4\u0cb0\u0cb0\u0cbf\u0c97\u0cbf\u0c82\u0ca4 \u0cb5\u0cbf\u0cb6\u0cbf\u0cb7\u0ccd\u0c9f \u0c85\u0ca5\u0cb5\u0cbe \u0cb5\u0cbf\u0cad\u0cbf\u0ca8\u0ccd\u0ca8\u0cb5\u0cbe\u0c97\u0cbf\u0cb8\u0cc1\u0cb5\u0cc1\u0ca6\u0cc1 \u0caf\u0cbe\u0cb5\u0cc1\u0ca6\u0cc1?",
+    ),
+]
+
+
+def init_database() -> None:
+    """Initialize interview schema and seed default questions."""
+    global _DB_READY
+
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS interview_sessions (
+                session_id TEXT PRIMARY KEY,
+                artisan_id TEXT,
+                language TEXT NOT NULL,
+                current_question_index INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'in_progress',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                completed_at TEXT
+            )
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS interview_questions (
+                id TEXT PRIMARY KEY,
+                order_index INTEGER NOT NULL UNIQUE,
+                category TEXT NOT NULL,
+                english_text TEXT NOT NULL,
+                hindi_text TEXT NOT NULL,
+                kannada_text TEXT NOT NULL
+            )
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS interview_answers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id TEXT NOT NULL,
+                question_id TEXT NOT NULL,
+                native_text TEXT NOT NULL,
+                english_translation TEXT NOT NULL,
+                confidence_score REAL NOT NULL,
+                audio_file_path TEXT,
+                retry_count INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (session_id) REFERENCES interview_sessions(session_id),
+                FOREIGN KEY (question_id) REFERENCES interview_questions(id)
+            )
+        """)
+
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_interview_sessions_artisan_id ON interview_sessions(artisan_id)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_interview_answers_session_id ON interview_answers(session_id)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_interview_answers_question_id ON interview_answers(question_id)")
+
+        cursor.execute("SELECT COUNT(*) FROM interview_questions")
+        question_count = cursor.fetchone()[0]
+        if question_count == 0:
+            cursor.executemany("""
+                INSERT INTO interview_questions
+                (id, order_index, category, english_text, hindi_text, kannada_text)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, DEFAULT_QUESTIONS)
+            logger.info("Seeded %s interview questions into %s", len(DEFAULT_QUESTIONS), DB_PATH)
+
+        conn.commit()
+        _DB_READY = True
+        logger.info("Interview database initialized at %s", DB_PATH)
+    finally:
+        conn.close()
 
 
 def _get_connection():
     """Get database connection with row factory."""
+    if not _DB_READY:
+        init_database()
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
@@ -32,8 +154,8 @@ def create_interview_session(language: str, artisan_id: str = None) -> Dict[str,
     Returns:
         {'session_id': str, 'created_at': timestamp, 'language': str}
     """
-    if language not in ['hi', 'kn']:
-        raise ValueError(f"Invalid language: {language}. Must be 'hi' or 'kn'")
+    if language not in ['hi', 'kn', 'en']:
+        raise ValueError(f"Invalid language: {language}. Must be 'hi', 'kn' or 'en'")
     
     session_id = f"interview_{uuid.uuid4().hex[:12]}"
     created_at = datetime.now(timezone.utc).isoformat()

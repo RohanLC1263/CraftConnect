@@ -7,18 +7,37 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional
 
 # Constants based on schema
-DATA_DIR = Path(os.getenv("CRAFTCONNECT_DATA_DIR", "data")) / "knowledge"
-DB_FILE = DATA_DIR / "heritage_database.json"
-SCHEMA_FILE = DATA_DIR / "rag_metadata_schema.json"
+RUNTIME_KNOWLEDGE_DIR = Path(os.getenv("CRAFTCONNECT_DATA_DIR", "data")) / "knowledge"
+BUNDLED_KNOWLEDGE_DIR = Path(__file__).resolve().parents[1] / "data" / "knowledge"
+DB_FILE = RUNTIME_KNOWLEDGE_DIR / "heritage_database.json"
+SCHEMA_FILE = RUNTIME_KNOWLEDGE_DIR / "rag_metadata_schema.json"
 
 logger = logging.getLogger(__name__)
 
 class KnowledgeLoader:
     def __init__(self, db_path: Path = DB_FILE, schema_path: Path = SCHEMA_FILE):
-        self.db_path = db_path
-        self.schema_path = schema_path
+        self.db_path = self._resolve_path(
+            db_path,
+            "heritage_database.json",
+        )
+        self.schema_path = self._resolve_path(
+            schema_path,
+            "rag_metadata_schema.json",
+        )
         self.data: Dict[str, Any] = {}
         self.chunks: List[Dict[str, Any]] = []
+
+    @staticmethod
+    def _resolve_path(preferred_path: Path, filename: str) -> Path:
+        candidates = [
+            preferred_path,
+            RUNTIME_KNOWLEDGE_DIR / filename,
+            BUNDLED_KNOWLEDGE_DIR / filename,
+        ]
+        for candidate in candidates:
+            if candidate.exists():
+                return candidate
+        return preferred_path
 
     def load_and_chunk(self) -> List[Dict[str, Any]]:
         """

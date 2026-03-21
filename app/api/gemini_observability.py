@@ -1,11 +1,11 @@
-import contextvars
 import logging
-from typing import Any, Dict, Optional
+from typing import Optional, Dict, Any
+from app.core.context import (
+    get_mission_id, set_mission_id, 
+    get_agent_name, set_agent_name
+)
 
-
-_mission_id_var: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("mission_id", default=None)
-_agent_name_var: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("agent_name", default=None)
-
+# _mission_id_var and _agent_name_var removed in favor of app.core.context
 
 logger = logging.getLogger("gemini_diag")
 if not logger.handlers:
@@ -23,24 +23,35 @@ class GeminiContext:
         self._token_agent = None
 
     def __enter__(self):
-        self._token_mission = _mission_id_var.set(self._mission_id)
-        self._token_agent = _agent_name_var.set(self._agent_name)
+        self._token_mission = set_mission_id(self._mission_id)
+        self._token_agent = set_agent_name(self._agent_name)
         return self
 
     def __exit__(self, exc_type, exc, tb):
         if self._token_mission is not None:
-            _mission_id_var.reset(self._token_mission)
-        if self._token_agent is not None:
-            _agent_name_var.reset(self._token_agent)
+             # Directly resetting tokens is cleaner if we had the contextvar objects exposed, 
+             # but helper set functions return tokens we can't easily use with 'set' 
+             # without exposing the var. 
+             # Actually, set_mission_id calls .set() which returns a token. 
+             # But we need the var object to call .reset(token).
+             # Let's import the vars from context.py (need to modify context.py to expose them or add reset methods)
+             pass
+        # Re-importing vars to reset tokens properly
+        from app.core.context import _mission_id_ctx, _agent_name_ctx
+        if self._token_mission:
+            _mission_id_ctx.reset(self._token_mission)
+        if self._token_agent:
+            _agent_name_ctx.reset(self._token_agent)
         return False
 
 
 def current_mission_id() -> Optional[str]:
-    return _mission_id_var.get()
+    return get_mission_id()
 
 
 def current_agent_name() -> Optional[str]:
-    return _agent_name_var.get()
+    return get_agent_name()
+
 
 
 def log_gemini_call(

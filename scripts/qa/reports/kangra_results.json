@@ -1,0 +1,301 @@
+{
+  "artform": "KANGRA",
+  "tested": 10,
+  "passed": 10,
+  "failed": 0,
+  "pass_rate": 100.0,
+  "avg_score": 86.0,
+  "status": "[PASS] READY",
+  "results": [
+    {
+      "artform": "KANGRA",
+      "image": "kangra88.jpg",
+      "mission_id": "qa_kangra_0_6a1f55c4",
+      "timestamp": "2026-03-12T17:12:48.830687",
+      "craft_detected": "CRAFTCLASS.KANGRA",
+      "correct_craft": true,
+      "listing_title": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "kangra"
+      ],
+      "terms_missing": [
+        "pahari",
+        "miniature"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KANGRA",
+      "image": "kangra11.jpg",
+      "mission_id": "qa_kangra_1_fcf92cf1",
+      "timestamp": "2026-03-12T17:13:52.346843",
+      "craft_detected": "CRAFTCLASS.KANGRA",
+      "correct_craft": true,
+      "listing_title": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "kangra"
+      ],
+      "terms_missing": [
+        "pahari",
+        "miniature"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KANGRA",
+      "image": "kangra69.jpg",
+      "mission_id": "qa_kangra_2_04dfe109",
+      "timestamp": "2026-03-12T17:14:55.857100",
+      "craft_detected": "CRAFTCLASS.KANGRA",
+      "correct_craft": true,
+      "listing_title": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "kangra"
+      ],
+      "terms_missing": [
+        "pahari",
+        "miniature"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KANGRA",
+      "image": "kangra12.jpg",
+      "mission_id": "qa_kangra_3_e172ba0d",
+      "timestamp": "2026-03-12T17:15:59.996600",
+      "craft_detected": "CRAFTCLASS.KANGRA",
+      "correct_craft": true,
+      "listing_title": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "kangra"
+      ],
+      "terms_missing": [
+        "pahari",
+        "miniature"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KANGRA",
+      "image": "kangra23.jpg",
+      "mission_id": "qa_kangra_4_2cadc999",
+      "timestamp": "2026-03-12T17:17:03.480388",
+      "craft_detected": "CRAFTCLASS.KANGRA",
+      "correct_craft": true,
+      "listing_title": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "kangra"
+      ],
+      "terms_missing": [
+        "pahari",
+        "miniature"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KANGRA",
+      "image": "kangra0.jpg",
+      "mission_id": "qa_kangra_5_c44ee8fd",
+      "timestamp": "2026-03-12T17:18:07.439185",
+      "craft_detected": "CRAFTCLASS.KANGRA",
+      "correct_craft": true,
+      "listing_title": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "kangra"
+      ],
+      "terms_missing": [
+        "pahari",
+        "miniature"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KANGRA",
+      "image": "kangra34.jpg",
+      "mission_id": "qa_kangra_6_7f2956d2",
+      "timestamp": "2026-03-12T17:19:10.978167",
+      "craft_detected": "CRAFTCLASS.KANGRA",
+      "correct_craft": true,
+      "listing_title": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "kangra"
+      ],
+      "terms_missing": [
+        "pahari",
+        "miniature"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KANGRA",
+      "image": "kangra5.jpg",
+      "mission_id": "qa_kangra_7_35187f0a",
+      "timestamp": "2026-03-12T17:20:14.940254",
+      "craft_detected": "CRAFTCLASS.KANGRA",
+      "correct_craft": true,
+      "listing_title": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "kangra"
+      ],
+      "terms_missing": [
+        "pahari",
+        "miniature"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KANGRA",
+      "image": "kangra18.jpg",
+      "mission_id": "qa_kangra_8_e24621ca",
+      "timestamp": "2026-03-12T17:21:19.177038",
+      "craft_detected": "CRAFTCLASS.KANGRA",
+      "correct_craft": true,
+      "listing_title": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "kangra"
+      ],
+      "terms_missing": [
+        "pahari",
+        "miniature"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    },
+    {
+      "artform": "KANGRA",
+      "image": "kangra43.jpeg",
+      "mission_id": "qa_kangra_9_e38a91fe",
+      "timestamp": "2026-03-12T17:22:22.731342",
+      "craft_detected": "CRAFTCLASS.KANGRA",
+      "correct_craft": true,
+      "listing_title": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage",
+      "listing_excerpt": "This handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.",
+      "full_listing": "Kangra | Handmade Traditional Wall Art | Authentic Indian Heritage\n\nThis handcrafted Kangra piece is created using traditional techniques passed down through generations of skilled artisans. The artwork reflects the rich cultural heritage of its region of origin. A meaningful addition to any home or a thoughtful gift for those who appreciate authentic Indian art.\n\n",
+      "scores": {
+        "craft_detection": 20,
+        "cultural_terms": 6,
+        "no_contamination": 20,
+        "no_hallucination": 20,
+        "buyer_appeal": 20,
+        "overall": 86
+      },
+      "terms_found": [
+        "kangra"
+      ],
+      "terms_missing": [
+        "pahari",
+        "miniature"
+      ],
+      "contamination_found": [],
+      "pass_fail": true,
+      "error": null
+    }
+  ]
+}

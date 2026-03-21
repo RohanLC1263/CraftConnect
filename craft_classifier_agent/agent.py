@@ -54,24 +54,25 @@ class CraftClassifierAgent:
         scores[winner] = 0.88 
         return scores
 
-    def classify(self, input_data: AgentInput) -> AgentOutput:
+    async def classify(self, input_data: AgentInput) -> AgentOutput:
         """
-        Main entry point for classification.
+        Main entry point for classification (Async).
         1. Validate
-        2. Infer (Real or Stub)
+        2. Infer (Real or Stub) - in thread pool to avoid blocking
         3. Decide
         """
+        import asyncio
         
         # 1. Validation
         image = validate_image_format(input_data.image_data)
         validate_image_resolution(image)
         hints = validate_user_hints(input_data.user_hints)
 
-        # 2. Inference
+        # 2. Inference (Run in thread pool to avoid blocking event loop)
         if self.model:
-            probabilities = self._predict_proba_real(image)
+            probabilities = await asyncio.to_thread(self._predict_proba_real, image)
         else:
-            probabilities = self._predict_proba_stub(image)
+            probabilities = await asyncio.to_thread(self._predict_proba_stub, image)
         
         # Sort classes by probability
         sorted_probs = sorted(

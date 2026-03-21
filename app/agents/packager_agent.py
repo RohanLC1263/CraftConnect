@@ -82,7 +82,7 @@ class PackagerAgent(BaseAgent):
         
         return True, None
     
-    def execute(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
+    async def execute(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
         """
         Execute packaging.
         
@@ -137,7 +137,7 @@ class PackagerAgent(BaseAgent):
         # Generate platform outputs
         platforms = {}
         for platform in target_platforms:
-            platform_data = self._format_platform(
+            platform_data = await self._format_platform(
                 platform,
                 story_text,
                 pricing,
@@ -176,7 +176,7 @@ class PackagerAgent(BaseAgent):
             "platforms_packaged": target_platforms
         }
     
-    def _format_platform(
+    async def _format_platform(
         self,
         platform: str,
         story: str,
@@ -229,7 +229,7 @@ class PackagerAgent(BaseAgent):
                 "- Keep it under 2000 characters.\n"
             )
             
-            caption = self._generate_social_content(prompt, fallback_text=description[:2000])
+            caption = await self._generate_social_content(prompt, fallback_text=description[:2000])
             
             if auth_warning:
                 caption += f"\n\n{auth_warning}"
@@ -263,7 +263,7 @@ class PackagerAgent(BaseAgent):
                 "- Keep it under 500 characters.\n"
             )
             
-            message = self._generate_social_content(prompt, fallback_text=f"🎨 *{title}*\n\n{description[:200]}...")
+            message = await self._generate_social_content(prompt, fallback_text=f"🎨 *{title}*\n\n{description[:200]}...")
             
             if auth_warning:
                 message += f"\n{auth_warning}"
@@ -284,10 +284,10 @@ class PackagerAgent(BaseAgent):
                 "suggested_images": ["original"]
             }
 
-    def _generate_social_content(self, prompt: str, fallback_text: str) -> str:
+    async def _generate_social_content(self, prompt: str, fallback_text: str) -> str:
         """Helper to generate specific content with LLM or fallback"""
         try:
-            response, backend, _ = self.llm_router.generate_with_fallback(
+            response, backend, _ = await self.llm_router.generate_with_fallback(
                 prompt=prompt,
                 max_tokens=600,
                 temperature=0.75

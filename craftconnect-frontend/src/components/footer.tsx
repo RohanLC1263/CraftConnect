@@ -6,7 +6,7 @@ interface FooterProps {
 
 export function Footer({ currentLanguage = "en" }: FooterProps) {
   const copyrightText = {
-    en: "© Craft Analyzer",
+    en: "© CraftConnect",
     hi: "© शिल्प विश्लेषक",
     kn: "© ಕರಕುಶಲ ವಿಶ್ಲೇಷಕ",
   }

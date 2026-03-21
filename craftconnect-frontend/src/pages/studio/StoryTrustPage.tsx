@@ -1,14 +1,9 @@
-"use client"
+﻿"use client"
 
 import { useEffect } from 'react';
 import { useStudio } from '@/contexts/StudioContext';
+import { formatCraftClassName } from '@/lib/craft-display';
 import { ShieldCheck, User, MapPin, Palette, Layers, Sparkles, Loader2 } from 'lucide-react';
-
-// ============================================================================
-// PAGE 3: STORY & TRUST
-// Purpose: Combine verified cultural context with human identity
-// Rules: Clear distinction verified vs user-provided, non-blocking
-// ============================================================================
 
 export default function StoryTrustPage() {
     const {
@@ -25,6 +20,7 @@ export default function StoryTrustPage() {
     }, [setActivePage]);
 
     const { artisanInfo } = userEdits;
+    const craftIdentity = formatCraftClassName(trustProfile?.craft_identity) || formatCraftClassName(missionReport?.predicted_class) || '—';
 
     if (loading) {
         return (
@@ -46,18 +42,16 @@ export default function StoryTrustPage() {
 
     return (
         <div className="max-w-4xl mx-auto px-4 py-8 animate-fade-up">
-            {/* Header */}
             <header className="text-center mb-12">
                 <h1 className="text-4xl md:text-5xl font-serif text-midnight-indigo tracking-tight mb-3">
                     Maker's Mark
                 </h1>
                 <p className="text-lg text-stone-500 font-light max-w-2xl mx-auto">
-                    Cultural identity and artisan provenance—where AI verification meets human story.
+                    Cultural identity and artisan provenanceâ€”where AI verification meets human story.
                 </p>
             </header>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Left Column: System-Verified (Read-Only) */}
                 <div className="space-y-6">
                     <div className="flex items-center gap-2 mb-4">
                         <ShieldCheck className="w-5 h-5 text-emerald-600" />
@@ -70,14 +64,13 @@ export default function StoryTrustPage() {
                     </div>
 
                     <div className="bg-gradient-to-br from-emerald-50/50 to-white border border-emerald-100 rounded-xl p-6 space-y-5">
-                        {/* Craft Identity */}
                         <div className="space-y-1">
                             <div className="flex items-center gap-2 text-sm text-stone-500">
                                 <Sparkles className="w-4 h-4" />
                                 Craft Identity
                             </div>
-                            <p className="text-xl font-serif text-midnight-indigo">
-                                {trustProfile?.craft_identity?.replace(/_/g, ' ') || missionReport?.predicted_class?.replace(/_/g, ' ') || '—'}
+                            <p className="text-xl font-serif font-bold text-midnight-indigo">
+                                {craftIdentity}
                             </p>
                             {trustProfile?.confidence && (
                                 <span className={`text-xs px-2 py-0.5 rounded ${trustProfile.confidence === 'HIGH'
@@ -89,7 +82,6 @@ export default function StoryTrustPage() {
                             )}
                         </div>
 
-                        {/* Region */}
                         <div className="space-y-1">
                             <div className="flex items-center gap-2 text-sm text-stone-500">
                                 <MapPin className="w-4 h-4" />
@@ -103,7 +95,6 @@ export default function StoryTrustPage() {
                             </p>
                         </div>
 
-                        {/* Technique */}
                         <div className="space-y-1">
                             <div className="flex items-center gap-2 text-sm text-stone-500">
                                 <Palette className="w-4 h-4" />
@@ -114,7 +105,6 @@ export default function StoryTrustPage() {
                             </p>
                         </div>
 
-                        {/* Materials */}
                         {trustProfile?.materials && trustProfile.materials.length > 0 && (
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2 text-sm text-stone-500">
@@ -134,7 +124,6 @@ export default function StoryTrustPage() {
                             </div>
                         )}
 
-                        {/* Cultural Significance */}
                         {trustProfile?.cultural_significance && (
                             <div className="space-y-1 pt-4 border-t border-emerald-100">
                                 <div className="text-sm text-stone-500">Cultural Significance</div>
@@ -146,7 +135,6 @@ export default function StoryTrustPage() {
                     </div>
                 </div>
 
-                {/* Right Column: User-Provided (Editable) */}
                 <div className="space-y-6">
                     <div className="flex items-center gap-2 mb-4">
                         <User className="w-5 h-5 text-terracotta" />
@@ -159,7 +147,6 @@ export default function StoryTrustPage() {
                     </div>
 
                     <div className="bg-white border border-stone-200 rounded-xl p-6 space-y-6">
-                        {/* Artisan Name */}
                         <div className="space-y-2">
                             <label className="block text-sm font-medium text-stone-700">
                                 Artisan / Community Name
@@ -176,7 +163,6 @@ export default function StoryTrustPage() {
                             </p>
                         </div>
 
-                        {/* Years of Experience */}
                         <div className="space-y-2">
                             <label className="block text-sm font-medium text-stone-700">
                                 Years of Experience
@@ -190,7 +176,6 @@ export default function StoryTrustPage() {
                             />
                         </div>
 
-                        {/* Certifications */}
                         <div className="space-y-2">
                             <label className="block text-sm font-medium text-stone-700">
                                 Certifications & Awards
@@ -205,7 +190,6 @@ export default function StoryTrustPage() {
                             />
                         </div>
 
-                        {/* Trust Note */}
                         <div className="pt-4 border-t border-stone-100">
                             <p className="text-sm text-stone-500 font-light">
                                 <strong className="text-stone-700">Why this matters:</strong> Buyer trust increases significantly when they know the maker's story. This information is never mandatory, but it helps connect your craft to the people who will treasure it.
@@ -213,7 +197,6 @@ export default function StoryTrustPage() {
                         </div>
                     </div>
 
-                    {/* Auto-save indicator */}
                     <div className="text-center text-sm text-stone-400">
                         Changes are saved automatically
                     </div>

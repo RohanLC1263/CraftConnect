@@ -72,7 +72,21 @@ async def execute_mission(
     3. Update DB Record
     """
     
-    # Update status to processing
+    # 0. Idempotency Check FIRST (before setting processing)
+    try:
+        current_record = supabase.table("missions").select("status, result_json").eq("id", mission_id).single().execute()
+        if current_record.data:
+            current_status = current_record.data.get("status")
+            if current_status == "completed":
+                logger.info(f"Mission {mission_id} already completed. Returning cached result.")
+                return current_record.data.get("result_json")
+            if current_status == "processing":
+                logger.warning(f"Mission {mission_id} already in processing state. Skipping duplicate.")
+                return {"status": "processing", "message": "Mission is already running"}
+    except Exception as e:
+        logger.warning(f"Idempotency check failed: {e}")
+
+    # 1. Update status to processing (only if not already completed/processing)
     try:
         supabase.table("missions").update({"status": "processing"}).eq("id", mission_id).execute()
     except Exception:
@@ -83,10 +97,15 @@ async def execute_mission(
 
     # 1. Run Orchestrator
     try:
-        result = orchestrator.execute({
-            "mission_id": mission_id,
-            "image_path": str(local_image_path)
-        })
+        from app.agents.schemas import MissionInput
+        
+        # P0-4: Direct await for async orchestrator using Strict Typing
+        mission_input = MissionInput(
+            mission_id=mission_id,
+            image_path=str(local_image_path)
+        )
+        report = await orchestrator.run_mission(mission_input)
+        result = report.model_dump()
         status = "completed"
     except Exception as e:
         logger.error(f"Orchestrator failed: {e}")
@@ -118,13 +137,13 @@ async def execute_mission(
     except Exception as e:
         logger.error(f"DB Update Failed: {e}")
     
-    # Cleanup
-    mission_temp = local_image_path.parent
-    try:
-        shutil.rmtree(mission_temp, ignore_errors=True)
-        if legacy_mission_dir.exists():
-            shutil.rmtree(legacy_mission_dir, ignore_errors=True)
-    except Exception as e:
-        logger.warning(f"Cleanup failed: {e}")
+    # Cleanup - DISABLED for debugging
+    # mission_temp = local_image_path.parent
+    # try:
+    #     shutil.rmtree(mission_temp, ignore_errors=True)
+    #     if legacy_mission_dir.exists():
+    #         shutil.rmtree(legacy_mission_dir, ignore_errors=True)
+    # except Exception as e:
+    #     logger.warning(f"Cleanup failed: {e}")
 
     return result
