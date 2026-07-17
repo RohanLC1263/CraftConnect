@@ -260,13 +260,9 @@ class CustomizationInterviewAgent(BaseAgent):
         lang_code = session['language']
         logger.info(f"Transcribing audio (language={lang_code})...")
         
-        loop = asyncio.get_event_loop()
-        stt_result = await loop.run_in_executor(
-            None,
-            lambda: self.conversation_agent.stt_service.transcribe(
-                audio_path=audio_file_path,
-                language=lang_code
-            )
+        stt_result = await self.conversation_agent.stt_service.transcribe(
+            audio_path=audio_file_path,
+            language=lang_code
         )
         
         if not stt_result or not stt_result.get('text'):

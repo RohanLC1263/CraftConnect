@@ -112,7 +112,7 @@ class ConversationAgent(BaseAgent):
                 if "hindi" in source_language.lower(): lang_code = "hi"
                 elif "kannada" in source_language.lower(): lang_code = "kn"
             
-            stt_result = self.stt_service.transcribe(audio_path, language=lang_code)
+            stt_result = await self.stt_service.transcribe(audio_path, language=lang_code)
             
             if stt_result and stt_result.get('text'):
                 text = stt_result['text']
@@ -228,6 +228,7 @@ class ConversationAgent(BaseAgent):
             }
         }
 
+    # TODO: integrate SarvamClient.text_to_speech() here for hi/kn (Sarvam TTS phase 2)
     async def _generate_tts(self, text: str, lang_name: str, mission_id: str) -> Optional[str]:
         """Generate audio using Edge TTS with Retry Logic"""
         # Map lang name to code (simple heuristic or dict)
