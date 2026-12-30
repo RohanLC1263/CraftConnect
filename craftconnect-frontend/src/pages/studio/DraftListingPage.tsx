@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useStudio } from '@/contexts/StudioContext';
+import { apiFetch } from '@/lib/api';
 import { Sparkles, X, Plus, Loader2 } from 'lucide-react';
 
 // ============================================================================
@@ -172,7 +173,7 @@ export default function DraftListingPage() {
                                 if (btn) { btn.innerHTML = `<span class="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2 inline-block"></span>${t('draft.regenerate.loading')}`; btn.classList.add('opacity-75'); }
 
                                 // Fetch interview data from the database
-                                const sessionRes = await fetch(
+                                const sessionRes = await apiFetch(
                                     `/api/mission/${missionReport.mission_id}/interview/latest`
                                 );
                                 const sessionData = await sessionRes.json();

@@ -456,13 +456,13 @@ class InterviewData(BaseModel):
 async def generate_listing_from_interview(
     mission_id: str,
     body: InterviewData,
-    # user: AuthenticatedUser = Depends(get_current_user), # TEMP DISABLE AUTH
+    user: AuthenticatedUser = Depends(get_current_user),
 ):
     """
     Generate a listing draft from interview data.
     """
     # Verify ownership
-    # verify_ownership(mission_id, user) # TEMP DISABLE AUTH
+    verify_ownership(mission_id, user)
     mission_dir = _get_mission_dir(mission_id)
     _ensure_not_locked(mission_dir)
     

@@ -729,7 +729,7 @@ export default function InterviewPage({
 
                 try {
                     // Fetch properly formatted interview data from DB
-                    const sessionRes = await fetch(
+                    const sessionRes = await apiFetch(
                         `/api/mission/${missionId}/interview/latest`
                     );
                     const sessionData = await sessionRes.json();

@@ -199,3 +199,25 @@ app/frontend_dist/
 
 # Local model files (uploaded to HuggingFace separately)
 _local_models/
+
+.repoguide/
+.venv/
+venv/
+env/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+dist/
+build/
+out/
+coverage/
+.next/
+.turbo/
+target/
+local_models/
+_local_models/
+artifacts/
+logs/
+

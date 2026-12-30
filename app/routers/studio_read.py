@@ -24,7 +24,7 @@ def _get_mission_record(mission_id: str) -> Optional[Dict[str, Any]]:
         response = (
             supabase
             .table("missions")
-            .select("id, status, title, input_image_url, result_json")
+            .select("id, status, title, input_image_url, result_json, owner_id")
             .eq("id", mission_id)
             .execute()
         )
@@ -33,6 +33,18 @@ def _get_mission_record(mission_id: str) -> Optional[Dict[str, Any]]:
     except Exception as e:
         logger.warning("Failed to fetch mission %s from Supabase: %s", mission_id, e)
     return None
+
+
+def _check_ownership(mission: Optional[Dict[str, Any]], user: AuthenticatedUser) -> None:
+    """
+    Mirrors the ownership check used in get_mission_status/list_missions:
+    only the mission's owner (or an admin) may access it. A mission with no
+    recorded owner is admin-only. A mission of None (not found) is left to the caller.
+    """
+    if mission and not user.is_admin:
+        owner_id = mission.get("owner_id")
+        if owner_id is None or owner_id != user.user_id:
+            raise HTTPException(status_code=403, detail="Unauthorized")
 
 @router.get("/api/missions")
 async def list_missions(user: AuthenticatedUser = Depends(get_current_user)):
@@ -177,11 +189,15 @@ def _get_interview_status_for_mission(mission_id: str, artisan_id: str) -> str:
     return "NOT_STARTED"
 
 @router.get("/api/mission/{mission_id}/report")
-async def get_mission_report(mission_id: str):
+async def get_mission_report(mission_id: str, user: AuthenticatedUser = Depends(get_current_user)):
     """
     Read Report Manifest.
     Pure filesystem / JSON read. No heavy imports.
     """
+    # Ownership check (mirrors get_mission_status pattern)
+    mission = _get_mission_record(mission_id)
+    _check_ownership(mission, user)
+
     base_url = f"/data/missions/{mission_id}"
     mission_dir = os.path.join(DATA_DIR, "missions", mission_id)
     
@@ -211,9 +227,7 @@ async def get_mission_report(mission_id: str):
         except Exception:
             pass
 
-    mission = None
     if not report_data or not os.path.isdir(mission_dir):
-        mission = _get_mission_record(mission_id)
         if mission:
             report_data = report_data or (mission.get("result_json") or {})
             if mission.get("input_image_url"):
@@ -231,14 +245,24 @@ async def get_mission_report(mission_id: str):
 
 
 @router.get("/api/mission/{mission_id}/interview/latest")
-async def get_latest_interview(mission_id: str):
+async def get_latest_interview(mission_id: str, user: AuthenticatedUser = Depends(get_current_user)):
     """
-    Get the latest completed interview session for a mission,
+    Get the latest completed interview session for the artisan who owns this mission,
     formatted for listing generation.
     """
     import sqlite3
     import os
     from pathlib import Path
+
+    # Ownership check (mirrors get_mission_status pattern)
+    mission = _get_mission_record(mission_id)
+    _check_ownership(mission, user)
+
+    # interview_sessions has no mission_id column (only artisan_id), so scope by
+    # the mission's owner instead of the requesting user, so an admin viewing
+    # another artisan's mission still gets that artisan's interview, not their own.
+    owner_id = mission.get("owner_id") if mission else None
+    artisan_id = owner_id or user.user_id
 
     DATA_DIR = Path(os.getenv("CRAFTCONNECT_DATA_DIR", "data"))
     DB_PATH = str(DATA_DIR / "craftconnect.db")
@@ -246,16 +270,14 @@ async def get_latest_interview(mission_id: str):
     cursor = conn.cursor()
 
     try:
-        # Find latest completed session.
-        # Sessions link via artisan_id (no explicit mission_id column yet).
-        # Get the most recent completed session overall.
+        # Find latest completed session belonging to this mission's artisan.
         cursor.execute("""
             SELECT session_id
             FROM interview_sessions
-            WHERE status = 'completed'
+            WHERE status = 'completed' AND artisan_id = ?
             ORDER BY completed_at DESC
             LIMIT 1
-        """)
+        """, (artisan_id,))
         session = cursor.fetchone()
 
         if not session:
@@ -302,13 +324,17 @@ async def get_latest_interview(mission_id: str):
 
 
 @router.get("/api/mission/{mission_id}/report/pdf")
-async def get_mission_report_pdf(mission_id: str):
+async def get_mission_report_pdf(mission_id: str, user: AuthenticatedUser = Depends(get_current_user)):
     """
     Generate and return a professional PDF report for the mission.
     Reads mission_report.json + listing/draft.json + input image,
     generates an A4 PDF, and returns it as a file download.
     """
     import tempfile
+
+    # Ownership check (mirrors get_mission_status pattern)
+    mission = _get_mission_record(mission_id)
+    _check_ownership(mission, user)
 
     mission_dir = os.path.join(DATA_DIR, "missions", mission_id)
     mission_dir_exists = os.path.isdir(mission_dir)
@@ -323,9 +349,7 @@ async def get_mission_report_pdf(mission_id: str):
             except Exception as e:
                 raise HTTPException(status_code=500, detail=f"Failed to read report: {e}")
 
-    mission = None
     if not report_data:
-        mission = _get_mission_record(mission_id)
         if not mission:
             raise HTTPException(status_code=404, detail="Mission not found")
         report_data = mission.get("result_json") or {}
